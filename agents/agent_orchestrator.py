@@ -56,7 +56,7 @@ class AgentOrchestrator:
         }
 
     @classmethod
-    def process_chat_message(cls, message: str, user: UserResponse) -> dict:
+    def process_chat_message(cls, message: str, user: UserResponse, response_format: str = "structured") -> dict:
         """
         Routes chat message to GraphRAG agent with policy checks.
         """
@@ -67,4 +67,4 @@ class AgentOrchestrator:
                 "action_taken": "BLOCKED_RBAC"
             }
 
-        return GraphRAGAgent.process_message(message, user)
+        return GraphRAGAgent.process_message(message, user, response_format=response_format)

@@ -7,6 +7,7 @@ from agents.policy_guard_agent import PolicyGuardAgent
 from api.auth import UserResponse
 from model.recommendation_engine import recommend_projects
 from model.knowledge_gap_engine import detect_knowledge_gaps
+from model.temporal_engine import get_enrollment_trends, get_publication_trends
 
 
 class GraphRAGAgent:
@@ -93,16 +94,19 @@ class GraphRAGAgent:
         }
 
     @classmethod
-    def get_graph_context_summary(cls, uid: str, query_text: str = "") -> dict:
+    def get_graph_context_summary(cls, uid: str, query_text: str = "", user: UserResponse = None) -> dict:
         """
         Dynamically fetches and ranks structured academic subgraph context from persistent
-        SQLite, CSV corpora, and Neo4j based on user query keywords.
+        SQLite, CSV corpora, and intelligence engines based on user query keywords.
         """
         context = {
             "universities": [],
             "courses": [],
             "projects": [],
             "faculty": [],
+            "knowledge_gaps": [],
+            "recommendations": None,
+            "temporal": {},
             "tenant_id": uid
         }
 
@@ -208,13 +212,38 @@ class GraphRAGAgent:
             context["projects"].sort(key=project_relevance, reverse=True)
             context["courses"].sort(key=course_relevance, reverse=True)
 
+        # 4. Live Curriculum Knowledge Gaps
+        try:
+            context["knowledge_gaps"] = detect_knowledge_gaps(limit=6)
+        except Exception:
+            pass
+
+        # 5. Student-Specific Project Recommendations (when student ID mentioned or student asks)
+        try:
+            stu_match = re.search(r'\bS\d{3,5}\b', query_text, re.IGNORECASE)
+            wants_rec = any(w in clean_q for w in ["recommend", "suggest", "suitable", "match", "for me", "my skill"])
+            target_sid = stu_match.group(0).upper() if stu_match else (user.student_id if (user and user.student_id and wants_rec) else ("S0001" if wants_rec else None))
+            if target_sid:
+                context["recommendations"] = recommend_projects(target_sid, limit=4)
+        except Exception:
+            pass
+
+        # 6. Live Temporal Trends
+        try:
+            context["temporal"] = {
+                "enrollments": get_enrollment_trends(),
+                "publications": get_publication_trends()
+            }
+        except Exception:
+            pass
+
         return context
 
     @classmethod
-    def synthesize_with_gemini(cls, user_text: str, user: UserResponse, context: dict) -> str:
+    def synthesize_with_gemini(cls, user_text: str, user: UserResponse, context: dict, response_format: str = "structured") -> str:
         """
         Leverages Gemini Generative AI to produce natural language graph-grounded answers
-        using dynamic query-relevant subgraphs.
+        using dynamic query-relevant subgraphs, gaps, recommendations, and temporal metrics.
         """
         api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
         if not api_key:
@@ -230,26 +259,56 @@ class GraphRAGAgent:
         f_lines = [f"• {f['name']} ({f.get('university_id', '')})" for f in context['faculty'][:8]]
         u_lines = [f"{u['name']} ({u['university_id']})" for u in context['universities']]
 
-        prompt = f"""You are AcadGraph AI, an enterprise-grade academic advisor & knowledge graph copilot for Indian engineering universities.
+        gap_lines = [
+            f"• {g['skill']}: {g.get('gap_severity')}% gap ({g.get('coverage_percentage')}% student coverage across {g.get('affected_projects')} projects, Status: {g.get('status')})"
+            for g in context.get("knowledge_gaps", [])
+        ]
+
+        rec_block = "None requested"
+        if context.get("recommendations"):
+            rec_data = context["recommendations"]
+            sid = rec_data.get("student", "Candidate")
+            s_skills = ", ".join(rec_data.get("student_skills", []))
+            r_items = [
+                f"  - #{idx} {r.get('project_name')} ({r.get('project_id')}): {int(round(r.get('match_score', 0)*100))}% match | Matched Skills: {', '.join(r.get('matched_skills', []))}"
+                for idx, r in enumerate(rec_data.get("recommendations", []), 1)
+            ]
+            rec_block = f"Candidate {sid} (Skills: {s_skills}):\n" + "\n".join(r_items)
+
+        enr_str = ", ".join(f"{e.get('semester')}: {e.get('enrollment_count')}" for e in context.get("temporal", {}).get("enrollments", []))
+        pub_str = ", ".join(f"{p.get('year')}: {p.get('publication_count')}" for p in context.get("temporal", {}).get("publications", []))
+
+        fmt = (response_format or "structured").lower()
+        if fmt == "table":
+            format_rule = "Present the core answer inside a clean Markdown table (`| Column | Column | ... |`) with concise cells, followed by a 1-2 sentence takeaway."
+        elif fmt == "concise":
+            format_rule = "Be ultra-concise: reply in 3 to 5 crisp bullet points (or 2-3 short sentences) with exact IDs, percentages, and zero filler."
+        else:
+            format_rule = "Use a short bold heading (`### ...`), crisp bullet points with exact entity IDs/percentages, and brief actionable takeaways."
+
+        prompt = f"""You are AcadGraph AI, an academic knowledge graph copilot for engineering universities.
 Current User: {user.name} (Role: {user.role}, University: {user.university_id})
 
-Dynamic Knowledge Graph Grounding Context (Prioritized for this query):
+Live Dynamic Knowledge Graph & Analytics Context:
 - Active Universities: {', '.join(u_lines)}
-- Targeted Research Projects & Required Skills:
+- Top Query-Relevant Projects:
 {chr(10).join(p_lines)}
-- Curated Curriculum Courses:
+- Curriculum Courses:
 {chr(10).join(c_lines)}
-- Designated Faculty Mentors:
+- Faculty Mentors:
 {chr(10).join(f_lines)}
+- Live Curriculum Skill Gaps:
+{chr(10).join(gap_lines) if gap_lines else 'None'}
+- Live Student Project Matches:
+{rec_block}
+- Temporal Trends: Enrollments [{enr_str}] | Publications [{pub_str}]
 
-User Inquiry: {user_text}
+User Question: {user_text}
 
-Instructions:
-1. Provide an executive, concise, and helpful response strictly grounded in the knowledge graph context above.
-2. If asked about a project, highlight the domain and required skills.
-3. If asked for recommendations or comparisons, refer to specific faculty, projects, or courses from the graph.
-4. Use clear markdown formatting with bold headings and bullet points.
-5. Keep the tone professional, encouraging, and authoritative.
+Formatting & Grounding Rules:
+1. Ground every number, skill, project ID, and percentage strictly in the live context above. Do not invent fake metrics.
+2. {format_rule}
+3. Keep the tone clear, direct, and helpful.
 """
         # Try google.genai with prioritized blazing fast models (1.0s latency)
         try:
@@ -286,17 +345,17 @@ Instructions:
         return None
 
     @classmethod
-    def handle_query(cls, user_text: str, user: UserResponse) -> dict:
+    def handle_query(cls, user_text: str, user: UserResponse, response_format: str = "structured") -> dict:
         """
         GraphRAG Retrieval & Multi-Hop Reasoning.
         First attempts Gemini AI synthesis; seamlessly falls back to high-fidelity semantic graph matching.
         """
         uid = user.university_id if user.university_id != "ALL" else "UNI_ANNA"
         lower = user_text.lower().strip()
-        context = cls.get_graph_context_summary(uid, user_text)
+        context = cls.get_graph_context_summary(uid, user_text, user=user)
 
         # 1. Attempt Gemini Generative AI Synthesis
-        llm_reply = cls.synthesize_with_gemini(user_text, user, context)
+        llm_reply = cls.synthesize_with_gemini(user_text, user, context, response_format=response_format)
         if llm_reply:
             return {
                 "reply": llm_reply,
@@ -448,7 +507,7 @@ Instructions:
         }
 
     @classmethod
-    def process_message(cls, message: str, user: UserResponse) -> dict:
+    def process_message(cls, message: str, user: UserResponse, response_format: str = "structured") -> dict:
         """
         Main entry point for Chatbot interactions.
         """
@@ -457,4 +516,4 @@ Instructions:
         if intent == "INGESTION":
             return cls.handle_ingestion(message, user)
         else:
-            return cls.handle_query(message, user)
+            return cls.handle_query(message, user, response_format=response_format)

@@ -548,6 +548,7 @@ async def upload_file_and_ingest(
 class ChatMessageRequest(BaseModel):
     message: str
     username: Optional[str] = "faculty.kumar@annauniv.edu"
+    response_format: Optional[str] = "structured"
 
 @app.post("/api/chat")
 def chat_copilot(req: ChatMessageRequest, authorization: Optional[str] = Header(None)):
@@ -593,7 +594,7 @@ def chat_copilot(req: ChatMessageRequest, authorization: Optional[str] = Header(
         student_id=user_record.get("student_id")
     )
 
-    return AgentOrchestrator.process_chat_message(req.message, user)
+    return AgentOrchestrator.process_chat_message(req.message, user, response_format=req.response_format or "structured")
 
 
 # ============================================================
