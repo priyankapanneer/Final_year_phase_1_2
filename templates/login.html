@@ -12,10 +12,7 @@
         padding: 32px 20px;
         background: radial-gradient(circle at 20% 20%, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
       }
-      .login-container {
-        width: 100%;
-        max-width: 440px;
-      }
+      .login-container { width: 100%; max-width: 460px; }
       .login-card {
         background: #ffffff;
         border: 1px solid var(--border-subtle);
@@ -23,71 +20,25 @@
         padding: 36px;
         box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.08);
       }
-      .brand-header {
-        text-align: center;
-        margin-bottom: 28px;
-      }
+      .brand-header { text-align: center; margin-bottom: 26px; }
       .logo-icon-large {
-        width: 44px;
-        height: 44px;
-        border-radius: var(--radius-md);
-        background: var(--accent-primary);
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 14px;
+        width: 44px; height: 44px; border-radius: var(--radius-md);
+        background: var(--accent-primary); color: #ffffff;
+        display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;
       }
-      .brand-title {
-        font-size: 23px;
-        font-weight: 800;
-        letter-spacing: -0.025em;
-        color: var(--text-primary);
-        margin-bottom: 4px;
-      }
-      .brand-subtitle {
-        color: var(--text-secondary);
-        font-size: 13.5px;
-      }
+      .brand-title { font-size: 23px; font-weight: 800; letter-spacing: -0.025em; color: var(--text-primary); margin-bottom: 4px; }
+      .brand-subtitle { color: var(--text-secondary); font-size: 13.5px; }
       .error-box {
-        display: none;
-        background: var(--accent-rose-soft);
-        border: 1px solid #fecaca;
-        color: var(--accent-rose);
-        padding: 10px 14px;
-        border-radius: var(--radius-sm);
-        font-size: 13px;
-        margin-bottom: 18px;
+        display: none; background: var(--accent-rose-soft); border: 1px solid #fecaca;
+        color: var(--accent-rose); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 16px;
       }
-      .demo-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-      }
+      .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .demo-btn {
-        background: var(--bg-canvas);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-secondary);
-        padding: 10px 12px;
-        border-radius: var(--radius-sm);
-        font-size: 12px;
-        cursor: pointer;
-        text-align: left;
-        transition: var(--transition);
+        background: var(--bg-canvas); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+        padding: 10px 12px; border-radius: var(--radius-sm); font-size: 12px; cursor: pointer; text-align: left; transition: var(--transition);
       }
-      .demo-btn:hover {
-        background: var(--accent-soft);
-        border-color: var(--accent-border);
-        color: var(--accent-primary);
-      }
-      .demo-role {
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        display: block;
-        color: var(--text-primary);
-        margin-bottom: 2px;
-      }
+      .demo-btn:hover { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-primary); }
+      .demo-role { font-family: var(--font-mono); font-size: 10px; font-weight: 700; display: block; color: var(--text-primary); margin-bottom: 2px; }
     </style>
   </head>
   <body>
@@ -102,7 +53,7 @@
             </svg>
           </div>
           <h1 class="brand-title">Welcome to AcadGraph</h1>
-          <p class="brand-subtitle">Sign in to your university knowledge workspace</p>
+          <p class="brand-subtitle">Sign in to test RBAC permissions and workspace features</p>
         </div>
 
         <div id="errorBox" class="error-box"></div>
@@ -118,36 +69,34 @@
             <input type="password" id="password" placeholder="••••••••" required />
           </div>
 
-          <button type="submit" class="btn-primary" id="loginBtn" style="width: 100%; height: 42px; margin-top: 6px;">
-            <span>Sign In</span>
-          </button>
+          <button type="submit" class="btn-primary" id="loginBtn" style="width: 100%; height: 42px; margin-top: 6px;">Sign In</button>
         </form>
 
-        <div style="margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--border-subtle);">
+        <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-subtle);">
           <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; text-align: center; margin-bottom: 12px;">
-            Quick Demo Access
+            1-Click Instant Role Login
           </div>
           <div class="demo-grid">
-            <button type="button" class="demo-btn" onclick="fillCreds('faculty.kumar@annauniv.edu', 'kumar123')">
-              <span class="demo-role">FACULTY</span>
-              Dr. K. Kumar (Anna)
-            </button>
-            <button type="button" class="demo-btn" onclick="fillCreds('superadmin@acadgraph.io', 'admin123')">
+            <button type="button" class="demo-btn" onclick="instantLogin('superadmin@acadgraph.io', 'admin123')">
               <span class="demo-role">SUPER ADMIN</span>
-              Global Admin
+              Global (All Tenants)
             </button>
-            <button type="button" class="demo-btn" onclick="fillCreds('admin@annauniv.edu', 'anna123')">
+            <button type="button" class="demo-btn" onclick="instantLogin('admin@annauniv.edu', 'anna123')">
               <span class="demo-role">UNIV ADMIN</span>
               Anna Univ Admin
             </button>
-            <button type="button" class="demo-btn" onclick="fillCreds('student.ravi@annauniv.edu', 'ravi123')">
+            <button type="button" class="demo-btn" onclick="instantLogin('faculty.kumar@annauniv.edu', 'kumar123')">
+              <span class="demo-role">FACULTY</span>
+              Dr. K. Kumar (Anna)
+            </button>
+            <button type="button" class="demo-btn" onclick="instantLogin('student.ravi@annauniv.edu', 'ravi123')">
               <span class="demo-role">STUDENT</span>
-              Ravi S (S0001)
+              Ravi S (Read-Only)
             </button>
           </div>
         </div>
 
-        <div style="text-align: center; margin-top: 22px; font-size: 13px; color: var(--text-secondary);">
+        <div style="text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-secondary);">
           New student or faculty?
           <a href="/register" style="color: var(--accent-primary); text-decoration: none; font-weight: 600; margin-left: 4px;">Create account</a>
         </div>
@@ -155,22 +104,23 @@
     </div>
 
     <script>
-      function fillCreds(u, p) {
+      function instantLogin(u, p) {
         document.getElementById('username').value = u;
         document.getElementById('password').value = p;
-        document.getElementById('loginBtn').focus();
+        performLogin(u, p);
       }
 
-      async function handleLogin(e) {
+      function handleLogin(e) {
         e.preventDefault();
-        const username = document.getElementById('username').value.trim();
-        const password = document.getElementById('password').value;
+        performLogin(document.getElementById('username').value.trim(), document.getElementById('password').value);
+      }
+
+      async function performLogin(username, password) {
         const errBox = document.getElementById('errorBox');
         errBox.style.display = 'none';
-
         const btn = document.getElementById('loginBtn');
         btn.disabled = true;
-        btn.innerHTML = '<span>Signing in...</span>';
+        btn.innerText = 'Signing in...';
 
         try {
           const res = await fetch('/api/auth/login', {
@@ -178,11 +128,8 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username, password })
           });
-
           const data = await res.json();
-          if (!res.ok) {
-            throw new Error(data.detail || data.error || 'Invalid credentials');
-          }
+          if (!res.ok) throw new Error(data.detail || data.error || 'Invalid credentials');
 
           localStorage.setItem('acadgraph_token', data.access_token);
           localStorage.setItem('acadgraph_user', JSON.stringify(data.user));
@@ -192,7 +139,7 @@
           errBox.style.display = 'block';
         } finally {
           btn.disabled = false;
-          btn.innerHTML = '<span>Sign In</span>';
+          btn.innerText = 'Sign In';
         }
       }
     </script>

@@ -6,79 +6,21 @@
     <title>Universities | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
     <style>
-      .overview-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-        margin-bottom: 24px;
-      }
-      .uni-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 20px;
-      }
+      .overview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px; }
+      .uni-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
       .uni-card {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-card);
-        border-radius: var(--radius-lg);
-        padding: 24px;
-        cursor: pointer;
-        transition: var(--transition);
-        box-shadow: var(--card-shadow);
+        background: var(--bg-surface); border: 1px solid var(--border-card); border-radius: var(--radius-lg);
+        padding: 24px; cursor: pointer; transition: var(--transition); box-shadow: var(--card-shadow);
       }
-      .uni-card:hover {
-        border-color: var(--accent-border);
-        transform: translateY(-2px);
-        box-shadow: var(--card-shadow-hover);
-      }
-      .metrics-row {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 10px;
-        margin: 16px 0;
-        padding: 12px;
-        background: var(--bg-canvas);
-        border-radius: var(--radius-sm);
-        text-align: center;
-      }
+      .uni-card:hover { border-color: var(--accent-border); transform: translateY(-2px); box-shadow: var(--card-shadow-hover); }
+      .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; padding: 12px; background: var(--bg-canvas); border-radius: var(--radius-sm); text-align: center; }
       .metric-val-sm { font-size: 18px; font-weight: 800; color: var(--text-primary); }
       .metric-lbl-sm { font-size: 11px; color: var(--text-muted); }
-      .modal-bg {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.45);
-        backdrop-filter: blur(4px);
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-        padding: 20px;
-      }
-      .modal-card {
-        background: #ffffff;
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-lg);
-        width: 100%;
-        max-width: 520px;
-        max-height: 88vh;
-        overflow-y: auto;
-        padding: 28px;
-        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.2);
-      }
+      .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+      .modal-card { background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; padding: 28px; box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.2); }
       .modal-large { max-width: 720px; }
-      .item-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 12px;
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-sm);
-        margin-bottom: 6px;
-        font-size: 13px;
-      }
-      @media (max-width: 960px) {
-        .uni-grid, .overview-grid { grid-template-columns: 1fr; }
-      }
+      .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); margin-bottom: 6px; font-size: 13px; }
+      @media (max-width: 960px) { .uni-grid, .overview-grid { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
@@ -94,7 +36,7 @@
           </div>
           <span class="brand-text">AcadGraph</span>
         </a>
-        <span class="badge-tenant">TENANTS</span>
+        <span class="badge-tenant" id="tenantPill">TENANTS</span>
       </div>
 
       <div class="nav-sections">
@@ -115,7 +57,14 @@
       </div>
 
       <div class="user-footer">
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
+        <div class="user-card">
+          <div class="user-avatar" id="userAvatar">AG</div>
+          <div class="user-info">
+            <div class="user-name" id="userName">Not Signed In</div>
+            <div class="user-role" id="userRole">Guest</div>
+          </div>
+        </div>
+        <a href="/login" class="btn-logout" onclick="if(localStorage.getItem('acadgraph_token')) localStorage.clear();"><span id="authBtnLabel">Sign In</span></a>
       </div>
     </aside>
 
@@ -123,9 +72,14 @@
       <div class="page-header-bar">
         <div>
           <h1 class="page-title">University Tenants</h1>
-          <p class="page-desc">Isolated university workspaces with dedicated administrators, faculty, students, and projects.</p>
+          <p class="page-desc">Isolated university workspaces. Inspecting private student/faculty rosters requires tenant authorization.</p>
         </div>
-        <button class="btn-primary" onclick="openOnboardModal()">+ Onboard University</button>
+        <button class="btn-primary" id="onboardBtn" onclick="openOnboardModal()">+ Onboard University</button>
+      </div>
+
+      <div id="rbacNotice" class="rbac-banner" style="display: none;">
+        <span id="rbacNoticeText"></span>
+        <a href="/login" class="btn-primary" style="padding: 7px 14px; font-size: 12.5px; white-space: nowrap;">Sign In →</a>
       </div>
 
       <div class="overview-grid">
@@ -137,7 +91,6 @@
       <div class="uni-grid" id="uniGrid"></div>
     </main>
 
-    <!-- Details Modal -->
     <div class="modal-bg" id="detailsModalBg" onclick="if(event.target===this) closeDetailsModal()">
       <div class="modal-card modal-large">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
@@ -173,11 +126,10 @@
       </div>
     </div>
 
-    <!-- Onboard Modal -->
     <div class="modal-bg" id="onboardModalBg" onclick="if(event.target===this) closeOnboardModal()">
       <div class="modal-card">
         <h2 style="font-size: 19px; font-weight: 800; margin-bottom: 6px;">Onboard University Tenant</h2>
-        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px;">Provisions an isolated workspace and designated admin.</p>
+        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px;">Requires SUPER_ADMIN privileges.</p>
         <form id="addUniForm" onsubmit="handleOnboardUni(event)">
           <div class="form-group"><label for="uniId">Tenant ID</label><input type="text" id="uniId" placeholder="UNI_PSG" required /></div>
           <div class="form-group"><label for="uniName">Institution Name</label><input type="text" id="uniName" placeholder="PSG College of Technology" required /></div>
@@ -196,10 +148,29 @@
 
     <script>
       let currentActiveTenant = null;
+      let currentUser = null;
+      const userStr = localStorage.getItem('acadgraph_user');
+      const token = localStorage.getItem('acadgraph_token');
+      if (userStr && token) {
+        try {
+          currentUser = JSON.parse(userStr);
+          document.getElementById('tenantPill').innerText = currentUser.university_id || 'TENANTS';
+          document.getElementById('userName').innerText = currentUser.name || 'Academic User';
+          document.getElementById('userRole').innerText = (currentUser.role || 'User') + ' • ' + (currentUser.university_id || 'Tenant');
+          document.getElementById('userAvatar').innerText = (currentUser.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+          document.getElementById('authBtnLabel').innerText = 'Sign Out';
+          if (currentUser.role !== 'SUPER_ADMIN') {
+            document.getElementById('onboardBtn').style.display = 'none';
+          }
+        } catch (e) {}
+      } else {
+        document.getElementById('onboardBtn').style.display = 'none';
+      }
+
       function getAuthHeaders() {
         const headers = { 'Content-Type': 'application/json' };
-        const token = localStorage.getItem('acadgraph_token');
-        if (token) headers['Authorization'] = 'Bearer ' + token;
+        const t = localStorage.getItem('acadgraph_token');
+        if (t) headers['Authorization'] = 'Bearer ' + t;
         return headers;
       }
       function openOnboardModal() { document.getElementById('onboardModalBg').style.display = 'flex'; }
@@ -211,8 +182,15 @@
       async function openUniversityDetails(uniId) {
         currentActiveTenant = uniId;
         try {
-          const res = await fetch(`/api/universities/${uniId}/details`);
-          if (!res.ok) throw new Error("Could not fetch details");
+          const res = await fetch(`/api/universities/${uniId}/details`, { headers: getAuthHeaders() });
+          if (!res.ok) {
+            const detail = (await res.json().catch(() => ({}))).detail || 'Authorization required';
+            const notice = document.getElementById('rbacNotice');
+            notice.style.display = 'flex';
+            document.getElementById('rbacNoticeText').innerHTML = `<strong>Tenant Access Guard:</strong> ${detail}`;
+            notice.scrollIntoView({ behavior: 'smooth' });
+            return;
+          }
           const data = await res.json();
           const uni = data.university, counts = data.counts;
 

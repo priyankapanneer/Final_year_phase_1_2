@@ -6,64 +6,19 @@
     <title>Document Studio | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
     <style>
-      .studio-split {
-        display: grid;
-        grid-template-columns: 1.05fr 0.95fr;
-        gap: 24px;
-        align-items: start;
-      }
+      .studio-split { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; align-items: start; }
       .dropzone {
-        border: 1.5px dashed #cbd5e1;
-        border-radius: var(--radius-md);
-        padding: 20px;
-        text-align: center;
-        background: var(--bg-canvas);
-        cursor: pointer;
-        transition: var(--transition);
-        position: relative;
-        margin-bottom: 18px;
+        border: 1.5px dashed #cbd5e1; border-radius: var(--radius-md); padding: 20px; text-align: center;
+        background: var(--bg-canvas); cursor: pointer; transition: var(--transition); position: relative; margin-bottom: 18px;
       }
-      .dropzone:hover {
-        border-color: var(--accent-primary);
-        background: var(--accent-soft);
-      }
-      .dropzone input[type="file"] {
-        position: absolute;
-        inset: 0;
-        opacity: 0;
-        cursor: pointer;
-      }
-      .mini-stats {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
-        margin-bottom: 20px;
-      }
-      .mini-stat {
-        background: var(--bg-canvas);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-sm);
-        padding: 12px 14px;
-        text-align: center;
-      }
-      .mini-stat-val {
-        font-size: 22px;
-        font-weight: 800;
-        color: var(--text-primary);
-      }
-      .mini-stat-lbl {
-        font-size: 11px;
-        color: var(--text-muted);
-      }
-      .empty-output {
-        text-align: center;
-        padding: 56px 24px;
-        color: var(--text-muted);
-        font-size: 13.5px;
-      }
-      @media (max-width: 1080px) {
-        .studio-split { grid-template-columns: 1fr; }
-      }
+      .dropzone:hover { border-color: var(--accent-primary); background: var(--accent-soft); }
+      .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+      .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+      .mini-stat { background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 12px 14px; text-align: center; }
+      .mini-stat-val { font-size: 22px; font-weight: 800; color: var(--text-primary); }
+      .mini-stat-lbl { font-size: 11px; color: var(--text-muted); }
+      .empty-output { text-align: center; padding: 56px 24px; color: var(--text-muted); font-size: 13.5px; }
+      @media (max-width: 1080px) { .studio-split { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
@@ -103,11 +58,11 @@
         <div class="user-card">
           <div class="user-avatar" id="userAvatar">AG</div>
           <div class="user-info">
-            <div class="user-name" id="userName">Ingestion Officer</div>
-            <div class="user-role" id="userRole">Tenant Admin</div>
+            <div class="user-name" id="userName">Not Signed In</div>
+            <div class="user-role" id="userRole">Guest</div>
           </div>
         </div>
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
+        <a href="/login" class="btn-logout" onclick="if(localStorage.getItem('acadgraph_token')) localStorage.clear();"><span id="authBtnLabel">Sign In</span></a>
       </div>
     </aside>
 
@@ -118,24 +73,23 @@
           <p class="page-desc">Upload PDF, Word, or raw syllabus text to extract academic entities and commit graph triples.</p>
         </div>
         <div class="header-actions">
-          <div class="top-status-pill"><div class="pulse-dot"></div><span>Ingestion Agent Ready</span></div>
+          <div class="top-status-pill"><div class="pulse-dot"></div><span>Faculty / Admin Write Access</span></div>
         </div>
       </div>
 
+      <div id="rbacNotice" class="rbac-banner" style="display: none;">
+        <span id="rbacNoticeText">Sign in with Faculty or Admin credentials to mutate the Knowledge Graph.</span>
+        <a href="/login" class="btn-primary" style="padding: 7px 14px; font-size: 12.5px; white-space: nowrap;">Sign In →</a>
+      </div>
+
       <div class="studio-split">
-        <!-- Left Column: Input -->
         <div class="card">
           <div id="errorBanner" style="display: none; padding: 12px 14px; margin-bottom: 16px; background: var(--accent-rose-soft); border: 1px solid #fecaca; border-radius: var(--radius-sm); color: var(--accent-rose); font-size: 13px;"></div>
 
           <form id="uploadForm" onsubmit="handleProcess(event)">
             <div class="form-group">
               <label for="universitySelect">Target University Tenant</label>
-              <select id="universitySelect">
-                <option value="UNI_ANNA" selected>Anna University (UNI_ANNA)</option>
-                <option value="UNI_IITM">IIT Madras (UNI_IITM)</option>
-                <option value="UNI_SRM">SRM Institute of Science & Technology (UNI_SRM)</option>
-                <option value="UNI_MIT">MIT Campus (UNI_MIT)</option>
-              </select>
+              <select id="universitySelect"></select>
             </div>
 
             <div class="dropzone" id="dropzoneBox">
@@ -163,7 +117,6 @@
           </form>
         </div>
 
-        <!-- Right Column: Live Output -->
         <div class="card">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
             <h2 style="font-size: 16px; font-weight: 700;">Extracted Knowledge Graph Output</h2>
@@ -193,19 +146,38 @@
 
     <script>
       const params = new URLSearchParams(window.location.search);
-      if (params.get('tenant')) {
-        document.getElementById('universitySelect').value = params.get('tenant');
+      const userStr = localStorage.getItem('acadgraph_user');
+      const token = localStorage.getItem('acadgraph_token');
+      let currentUser = null;
+
+      if (userStr && token) {
+        try {
+          currentUser = JSON.parse(userStr);
+          document.getElementById('tenantPill').innerText = currentUser.university_id || 'STUDIO';
+          document.getElementById('userName').innerText = currentUser.name || 'Academic User';
+          document.getElementById('userRole').innerText = (currentUser.role || 'User') + ' • ' + (currentUser.university_id || 'Tenant');
+          document.getElementById('userAvatar').innerText = (currentUser.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+          document.getElementById('authBtnLabel').innerText = 'Sign Out';
+
+          if (currentUser.role === 'STUDENT') {
+            document.getElementById('rbacNotice').style.display = 'flex';
+            document.getElementById('rbacNoticeText').innerHTML = '<strong>RBAC Read-Only Mode:</strong> Logged in as <strong>STUDENT</strong>. Document ingestion requires Faculty or Admin privileges.';
+          }
+        } catch (e) {}
+      } else {
+        document.getElementById('rbacNotice').style.display = 'flex';
       }
 
-      const userStr = localStorage.getItem('acadgraph_user');
-      if (userStr) {
+      async function loadUniversitySelect() {
+        const sel = document.getElementById('universitySelect');
         try {
-          const u = JSON.parse(userStr);
-          document.getElementById('tenantPill').innerText = u.university_id || 'STUDIO';
-          document.getElementById('userName').innerText = u.name || 'Ingestion Officer';
-          document.getElementById('userRole').innerText = (u.role || 'Officer') + ' • ' + (u.university_id || 'Tenant');
-          document.getElementById('userAvatar').innerText = (u.name || 'IO').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-        } catch (e) {}
+          const unis = await (await fetch('/api/universities')).json();
+          sel.innerHTML = unis.map(u => `<option value="${u.university_id}">${u.name} (${u.university_id})</option>`).join('');
+          if (params.get('tenant')) sel.value = params.get('tenant');
+          else if (currentUser && currentUser.university_id && currentUser.university_id !== 'ALL') sel.value = currentUser.university_id;
+        } catch (e) {
+          sel.innerHTML = '<option value="UNI_ANNA">Anna University (UNI_ANNA)</option>';
+        }
       }
 
       const samples = {
@@ -215,10 +187,7 @@
         4: "Priyanka Panneerselvam\nAssociate Software Engineer\nAI and Data Science undergraduate skilled in Java, Python, SQL, Machine Learning, Deep Learning, and Full Stack development."
       };
 
-      function loadSample(num) {
-        document.getElementById('docText').value = samples[num];
-        if (num === 4) document.getElementById('universitySelect').value = 'UNI_SRM';
-      }
+      function loadSample(num) { document.getElementById('docText').value = samples[num]; }
 
       async function handleFileSelected(event) {
         const file = event.target.files[0];
@@ -229,13 +198,13 @@
 
         const formData = new FormData();
         formData.append('file', file);
+        const headers = {};
+        const t = localStorage.getItem('acadgraph_token');
+        if (t) headers['Authorization'] = 'Bearer ' + t;
 
         try {
-          const res = await fetch('/api/parse-document-file', { method: 'POST', body: formData });
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.detail || 'Could not parse document');
-          }
+          const res = await fetch('/api/parse-document-file', { method: 'POST', headers, body: formData });
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Sign in as Faculty/Admin to parse files');
           const data = await res.json();
           document.getElementById('docText').value = data.extracted_text;
           badge.innerHTML = `<span style="color: var(--accent-emerald); font-weight: 600;">Extracted ${data.word_count} words from ${file.name}</span>`;
@@ -262,19 +231,15 @@
         btn.disabled = true;
         spinner.style.display = 'inline';
 
-        const token = localStorage.getItem('acadgraph_token');
-        const userStored = localStorage.getItem('acadgraph_user');
-        let username = null;
-        if (userStored) { try { username = JSON.parse(userStored).username; } catch(err) {} }
-
+        const t = localStorage.getItem('acadgraph_token');
         const headers = { 'Content-Type': 'application/json' };
-        if (token) headers['Authorization'] = 'Bearer ' + token;
+        if (t) headers['Authorization'] = 'Bearer ' + t;
 
         try {
           const response = await fetch('/api/upload-document', {
             method: 'POST',
             headers: headers,
-            body: JSON.stringify({ text, university_id: uni, username })
+            body: JSON.stringify({ text, university_id: uni, username: currentUser ? currentUser.username : null })
           });
           const data = await response.json().catch(() => ({}));
 
@@ -293,7 +258,7 @@
             const tripContainer = document.getElementById('tripletsList');
             tripContainer.innerHTML = data.triplets.length === 0
               ? '<p style="color: var(--text-muted); font-size: 13px;">No pairwise relationships detected.</p>'
-              : data.triplets.map(t => `<div class="triplet-item"><strong>${t.source}</strong> <span class="triplet-rel">${t.relation}</span> <strong>${t.target}</strong></div>`).join('');
+              : data.triplets.map(tr => `<div class="triplet-item"><strong>${tr.source}</strong> <span class="triplet-rel">${tr.relation}</span> <strong>${tr.target}</strong></div>`).join('');
           } else {
             errBanner.innerText = data.detail || data.error || 'Document processing failed.';
             errBanner.style.display = 'block';
@@ -306,6 +271,8 @@
           spinner.style.display = 'none';
         }
       }
+
+      loadUniversitySelect();
     </script>
   </body>
 </html>

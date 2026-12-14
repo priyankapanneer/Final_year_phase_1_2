@@ -8,114 +8,34 @@
     <style>
       body { height: 100vh; overflow: hidden; }
       .chat-workspace {
-        margin-left: 232px;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        height: 100vh;
-        background: var(--bg-canvas);
+        margin-left: 232px; flex: 1; display: flex; flex-direction: column; height: 100vh; background: var(--bg-canvas);
       }
       .chat-header {
-        padding: 16px 36px;
-        border-bottom: 1px solid var(--border-subtle);
-        background: #ffffff;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 16px;
+        padding: 16px 36px; border-bottom: 1px solid var(--border-subtle); background: #ffffff;
+        display: flex; justify-content: space-between; align-items: center; gap: 16px;
       }
-      .messages-scroll {
-        flex: 1;
-        overflow-y: auto;
-        padding: 28px 24px;
-      }
-      .messages-container {
-        max-width: 820px;
-        margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-      }
-      .message {
-        max-width: 82%;
-        padding: 16px 20px;
-        border-radius: var(--radius-md);
-        font-size: 14px;
-        line-height: 1.65;
-        word-break: break-word;
-      }
-      .msg-user {
-        align-self: flex-end;
-        background: var(--accent-primary);
-        color: #ffffff;
-        border-bottom-right-radius: 4px;
-        font-weight: 500;
-      }
-      .msg-bot {
-        align-self: flex-start;
-        background: #ffffff;
-        border: 1px solid var(--border-subtle);
-        color: var(--text-primary);
-        border-bottom-left-radius: 4px;
-        box-shadow: var(--card-shadow);
-      }
+      .messages-scroll { flex: 1; overflow-y: auto; padding: 28px 24px; }
+      .messages-container { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+      .message { max-width: 84%; padding: 16px 20px; border-radius: var(--radius-md); font-size: 14px; line-height: 1.65; word-break: break-word; }
+      .msg-user { align-self: flex-end; background: var(--accent-primary); color: #ffffff; border-bottom-right-radius: 4px; font-weight: 500; }
+      .msg-bot { align-self: flex-start; background: #ffffff; border: 1px solid var(--border-subtle); color: var(--text-primary); border-bottom-left-radius: 4px; box-shadow: var(--card-shadow); }
+      .msg-bot h3, .msg-bot h4 { font-size: 15px; font-weight: 700; margin: 6px 0; color: var(--text-primary); }
+      .msg-bot code { font-family: var(--font-mono); font-size: 12px; background: var(--bg-subtle); padding: 2px 5px; border-radius: 4px; color: var(--accent-primary); }
       .badge-action {
-        display: inline-block;
-        font-family: var(--font-mono);
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        padding: 3px 8px;
-        border-radius: var(--radius-full);
-        background: var(--accent-soft);
-        color: var(--accent-primary);
-        margin-bottom: 8px;
+        display: inline-block; font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.04em; padding: 3px 8px; border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent-primary); margin-bottom: 8px;
       }
-      .badge-mutated {
-        background: var(--accent-emerald-soft);
-        color: var(--accent-emerald);
-      }
-      .badge-blocked {
-        background: var(--accent-rose-soft);
-        color: var(--accent-rose);
-      }
-      .input-bar-container {
-        padding: 14px 24px 22px;
-        background: #ffffff;
-        border-top: 1px solid var(--border-subtle);
-      }
-      .composer-inner {
-        max-width: 820px;
-        margin: 0 auto;
-      }
-      .quick-prompts {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 10px;
-      }
+      .badge-mutated { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
+      .badge-blocked { background: var(--accent-rose-soft); color: var(--accent-rose); }
+      .input-bar-container { padding: 14px 24px 22px; background: #ffffff; border-top: 1px solid var(--border-subtle); }
+      .composer-inner { max-width: 820px; margin: 0 auto; }
+      .quick-prompts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
       .prompt-chip {
-        background: var(--bg-subtle);
-        border: 1px solid transparent;
-        color: var(--text-secondary);
-        padding: 5px 12px;
-        border-radius: var(--radius-full);
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: var(--transition);
+        background: var(--bg-subtle); border: 1px solid transparent; color: var(--text-secondary);
+        padding: 5px 12px; border-radius: var(--radius-full); font-size: 12px; font-weight: 500; cursor: pointer; transition: var(--transition);
       }
-      .prompt-chip:hover {
-        background: var(--accent-soft);
-        color: var(--accent-primary);
-        border-color: var(--accent-border);
-      }
-      .chat-input-wrapper {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-      }
+      .prompt-chip:hover { background: var(--accent-soft); color: var(--accent-primary); border-color: var(--accent-border); }
+      .chat-input-wrapper { display: flex; gap: 10px; align-items: center; }
       @media (max-width: 820px) {
         body { height: auto; overflow: auto; }
         .chat-workspace { margin-left: 0; height: calc(100vh - 110px); }
@@ -157,13 +77,13 @@
 
       <div class="user-footer">
         <div class="user-card">
-          <div class="user-avatar" id="userAvatar">KK</div>
+          <div class="user-avatar" id="userAvatar">AG</div>
           <div class="user-info">
-            <div class="user-name" id="userName">Dr. K. Kumar</div>
-            <div class="user-role" id="userRole">Faculty • UNI_ANNA</div>
+            <div class="user-name" id="userName">Not Signed In</div>
+            <div class="user-role" id="userRole">Guest</div>
           </div>
         </div>
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
+        <a href="/login" class="btn-logout" onclick="if(localStorage.getItem('acadgraph_token')) localStorage.clear();"><span id="authBtnLabel">Sign In</span></a>
       </div>
     </aside>
 
@@ -175,24 +95,23 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div class="top-status-pill">
-            <div class="pulse-dot"></div>
-            <span>Gemini GraphRAG</span>
-          </div>
-          <select id="roleSwitcher" onchange="switchPersona()" style="width: auto; padding: 7px 12px; font-size: 12.5px;">
-            <option value="faculty.kumar@annauniv.edu">Dr. Kumar (Faculty)</option>
-            <option value="student.ravi@annauniv.edu">Ravi S (Student)</option>
-            <option value="admin@annauniv.edu">Anna Univ Admin</option>
-          </select>
+          <div class="top-status-pill"><div class="pulse-dot"></div><span>Gemini GraphRAG</span></div>
+          <span class="badge-tenant" id="activePersonaBadge">Not Signed In</span>
+          <a href="/login" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">Switch Role</a>
         </div>
       </div>
 
       <div class="messages-scroll">
         <div class="messages-container" id="messagesContainer">
+          <div id="authGateBanner" class="rbac-banner" style="display: none; margin-bottom: 0;">
+            <span><strong>Authentication Required:</strong> Sign in with a Student, Faculty, or Admin account to query the GraphRAG Copilot.</span>
+            <a href="/login" class="btn-primary" style="padding: 7px 14px; font-size: 12.5px; white-space: nowrap;">Sign In →</a>
+          </div>
+
           <div class="message msg-bot">
             <span class="badge-action">Copilot Ready</span>
             <div>
-              Hello! Ask me about faculty courses, project recommendations, curriculum gaps, or university comparisons — or <strong>add new research projects conversationally</strong>.
+              Hello! Ask me about faculty courses, project recommendations, curriculum gaps, or university comparisons — or <strong>add new research projects conversationally</strong> (Faculty/Admin only).
             </div>
           </div>
         </div>
@@ -216,27 +135,23 @@
     </main>
 
     <script>
-      let currentUsername = "faculty.kumar@annauniv.edu";
-
+      let currentUsername = "";
       const userStr = localStorage.getItem('acadgraph_user');
-      if (userStr) {
+      const token = localStorage.getItem('acadgraph_token');
+
+      if (userStr && token) {
         try {
           const u = JSON.parse(userStr);
           currentUsername = u.username;
           document.getElementById('tenantPill').innerText = u.university_id || 'COPILOT';
           document.getElementById('userName').innerText = u.name || 'Academic User';
-          document.getElementById('userRole').innerText = (u.role || 'Faculty') + ' • ' + (u.university_id || 'Tenant');
+          document.getElementById('userRole').innerText = (u.role || 'User') + ' • ' + (u.university_id || 'Tenant');
           document.getElementById('userAvatar').innerText = (u.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-
-          const select = document.getElementById('roleSwitcher');
-          for (let i = 0; i < select.options.length; i++) {
-            if (select.options[i].value === u.username) { select.selectedIndex = i; break; }
-          }
+          document.getElementById('authBtnLabel').innerText = 'Sign Out';
+          document.getElementById('activePersonaBadge').innerText = u.role + ' (' + u.university_id + ')';
         } catch (e) {}
-      }
-
-      function switchPersona() {
-        currentUsername = document.getElementById('roleSwitcher').value;
+      } else {
+        document.getElementById('authGateBanner').style.display = 'flex';
       }
 
       function sendPrompt(text) {
@@ -256,9 +171,9 @@
         sendBtn.disabled = true;
 
         try {
-          const token = localStorage.getItem('acadgraph_token');
+          const t = localStorage.getItem('acadgraph_token');
           const headers = { 'Content-Type': 'application/json' };
-          if (token) headers['Authorization'] = 'Bearer ' + token;
+          if (t) headers['Authorization'] = 'Bearer ' + t;
 
           const res = await fetch('/api/chat', {
             method: 'POST',
@@ -267,21 +182,15 @@
           });
 
           const data = await res.json();
-          let badgeClass = 'badge-action';
-          let actionLabel = data.action_taken || 'QUERY';
-
           if (!res.ok) {
-            appendBotMessage(data.detail || 'Authentication required.', 'badge-action badge-blocked', 'Error');
+            appendBotMessage(data.detail || 'Authentication required. Please sign in first.', 'badge-action badge-blocked', 'Auth / RBAC');
             return;
           }
 
-          if (data.action_taken === 'GRAPH_MUTATED') {
-            badgeClass = 'badge-action badge-mutated';
-            actionLabel = 'Graph Updated';
-          } else if (data.action_taken === 'BLOCKED_RBAC') {
-            badgeClass = 'badge-action badge-blocked';
-            actionLabel = 'RBAC Blocked';
-          }
+          let badgeClass = 'badge-action';
+          let actionLabel = data.action_taken || 'QUERY';
+          if (data.action_taken === 'GRAPH_MUTATED') { badgeClass = 'badge-action badge-mutated'; actionLabel = 'Graph Updated'; }
+          else if (data.action_taken === 'BLOCKED_RBAC') { badgeClass = 'badge-action badge-blocked'; actionLabel = 'RBAC Blocked'; }
 
           appendBotMessage(data.reply, badgeClass, actionLabel);
         } catch (err) {
@@ -306,7 +215,9 @@
         div.className = 'message msg-bot';
         let formatted = (text || '')
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/^### (.*$)/gim, '<h4>$1</h4>')
           .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
           .replace(/\n/g, '<br/>');
 
         div.innerHTML = `<span class="${badgeClass}">${actionLabel}</span><div>${formatted}</div>`;

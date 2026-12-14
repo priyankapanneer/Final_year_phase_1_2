@@ -25,6 +25,7 @@ from api.tenancy import (
 from core.document_parser import parse_document_file
 from fastapi.staticfiles import StaticFiles
 from agents.agent_orchestrator import AgentOrchestrator
+from agents.policy_guard_agent import PolicyGuardAgent
 
 
 # ============================================================
@@ -259,7 +260,7 @@ def list_universities():
 @app.post("/api/universities")
 def onboard_university(
     uni: UniversityModel,
-    current_user: UserResponse = Depends(require_roles(["SUPER_ADMIN", "UNIVERSITY_ADMIN"]))
+    current_user: UserResponse = Depends(require_roles(["SUPER_ADMIN"]))
 ):
     return register_university(uni)
 
@@ -268,11 +269,70 @@ def university_stats(university_id: str):
     return get_university_stats(university_id)
 
 @app.get("/api/universities/{university_id}/details")
-def university_details(university_id: str):
+def university_details(
+    university_id: str,
+    current_user: UserResponse = Depends(get_current_user)
+):
+    auth_ok, reason = PolicyGuardAgent.authorize(current_user, "READ_GRAPH", university_id)
+    if not auth_ok:
+        raise HTTPException(status_code=403, detail=reason)
     details = get_university_details(university_id)
     if "error" in details:
         raise HTTPException(status_code=404, detail=details["error"])
     return details
+
+@app.get("/api/students")
+def list_sample_students():
+    """Returns dynamic student list from dataset/students.csv and SQLite users."""
+    students = []
+    seen = set()
+    try:
+        conn = get_connection()
+        rows = conn.execute("SELECT student_id, name, university_id FROM users WHERE role = 'STUDENT' AND student_id IS NOT NULL").fetchall()
+        conn.close()
+        for r in rows:
+            sid = r["student_id"]
+            if sid not in seen:
+                seen.add(sid)
+                students.append({"student_id": sid, "name": r["name"], "department": r["university_id"]})
+    except Exception:
+        pass
+    try:
+        import pandas as pd
+        if os.path.exists("dataset/students.csv"):
+            sdf = pd.read_csv("dataset/students.csv")
+            for _, r in sdf.head(12).iterrows():
+                sid = str(r["student_id"])
+                if sid not in seen:
+                    seen.add(sid)
+                    students.append({"student_id": sid, "name": str(r["student_name"]), "department": str(r.get("department", "Engineering"))})
+    except Exception:
+        pass
+    return students[:16]
+
+@app.get("/api/dashboard-stats")
+def dashboard_stats():
+    """Returns live aggregated metrics for the main overview dashboard."""
+    ov = get_graph_overview() or []
+    rels = get_relationship_count() or 0
+    total_nodes = sum(item["count"] for item in ov)
+    unis = get_all_universities()
+    ingested_cnt = 0
+    users_cnt = 0
+    try:
+        conn = get_connection()
+        ingested_cnt = conn.execute("SELECT COUNT(*) FROM ingestion_logs").fetchone()[0]
+        users_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        conn.close()
+    except Exception:
+        pass
+    return {
+        "total_nodes": total_nodes,
+        "total_relationships": rels,
+        "universities_count": len(unis),
+        "users_count": users_cnt,
+        "ingestion_logs_count": ingested_cnt
+    }
 
 
 # ============================================================
@@ -386,7 +446,10 @@ def upload_document(req: DocumentUploadRequest, authorization: Optional[str] = H
     return result
 
 @app.post("/api/parse-document-file")
-async def parse_document_file_endpoint(file: UploadFile = File(...)):
+async def parse_document_file_endpoint(
+    file: UploadFile = File(...),
+    current_user: UserResponse = Depends(require_roles(["SUPER_ADMIN", "UNIVERSITY_ADMIN", "FACULTY"]))
+):
     """
     Parses binary PDF (.pdf), Word (.docx), or text files and returns the extracted clean text.
     """

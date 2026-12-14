@@ -201,7 +201,7 @@ def list_all_users(filter_uni: Optional[str] = None) -> List[UserResponse]:
     conn = get_connection()
     cursor = conn.cursor()
     if filter_uni and filter_uni != "ALL":
-        cursor.execute("SELECT * FROM users WHERE university_id = ? OR university_id = 'ALL' ORDER BY created_at DESC", (filter_uni,))
+        cursor.execute("SELECT * FROM users WHERE university_id = ? ORDER BY created_at DESC", (filter_uni,))
     else:
         cursor.execute("SELECT * FROM users ORDER BY created_at DESC")
     rows = cursor.fetchall()

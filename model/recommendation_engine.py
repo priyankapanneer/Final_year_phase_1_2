@@ -154,6 +154,7 @@ def dynamic_recommend_projects(student_id: str, limit: int = 5) -> dict:
 
     return {
         "student": clean_sid,
+        "student_skills": student_skill_names,
         "recommendations": top_recs,
         "mode": "Dynamic Dataset & Knowledge Base Engine"
     }

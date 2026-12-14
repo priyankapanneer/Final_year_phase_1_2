@@ -22,11 +22,7 @@
         justify-content: space-between;
         gap: 14px;
       }
-      .rank-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
+      .rank-row { display: flex; justify-content: space-between; align-items: center; }
       .rank-pill {
         font-family: var(--font-mono);
         font-size: 11px;
@@ -36,20 +32,9 @@
         padding: 3px 9px;
         border-radius: var(--radius-full);
       }
-      .p-title {
-        font-size: 17px;
-        font-weight: 700;
-        color: var(--text-primary);
-        margin-top: 8px;
-      }
-      .reason-box {
-        font-size: 13px;
-        color: var(--text-secondary);
-        line-height: 1.55;
-      }
-      @media (max-width: 960px) {
-        .rec-grid { grid-template-columns: 1fr; }
-      }
+      .p-title { font-size: 17px; font-weight: 700; color: var(--text-primary); margin-top: 8px; }
+      .reason-box { font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+      @media (max-width: 960px) { .rec-grid { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
@@ -87,13 +72,13 @@
 
       <div class="user-footer">
         <div class="user-card">
-          <div class="user-avatar" id="userAvatar">KK</div>
+          <div class="user-avatar" id="userAvatar">AG</div>
           <div class="user-info">
-            <div class="user-name" id="userName">Dr. K. Kumar</div>
-            <div class="user-role" id="userRole">Faculty • UNI_ANNA</div>
+            <div class="user-name" id="userName">Guest Viewer</div>
+            <div class="user-role" id="userRole">Read Access</div>
           </div>
         </div>
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
+        <a href="/login" class="btn-logout" onclick="if(localStorage.getItem('acadgraph_token')) localStorage.clear();"><span id="authBtnLabel">Sign In</span></a>
       </div>
     </aside>
 
@@ -101,20 +86,20 @@
       <div class="page-header-bar">
         <div>
           <h1 class="page-title">Project Recommendations</h1>
-          <p class="page-desc">Personalized project matches ranked by student skill overlap and academic domain alignment.</p>
+          <p class="page-desc">Dynamic project ranking computed from real student skills and required project competencies.</p>
         </div>
+        <span class="badge-tenant" id="engineMode">Loading...</span>
       </div>
 
       <div class="card" style="padding: 18px 22px;">
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-          <input type="text" id="studentInput" placeholder="Student ID (e.g. S0001)" value="S0001" style="max-width: 280px;" />
+          <input type="text" id="studentInput" placeholder="Student ID (e.g. S0001)" value="S0001" style="max-width: 240px;" onkeydown="if(event.key==='Enter') fetchRecs();" />
           <button class="btn-primary" onclick="fetchRecs()">Find Matches</button>
-          <div style="margin-left: auto;">
-            <span class="badge-sample" onclick="setStudent('S0001')">S0001</span>
-            <span class="badge-sample" onclick="setStudent('S0002')">S0002</span>
-            <span class="badge-sample" onclick="setStudent('S0010')">S0010</span>
-            <span class="badge-sample" onclick="setStudent('S0025')">S0025</span>
-          </div>
+          <div id="studentChips" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+        </div>
+        <div id="studentSkillsBar" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: none;">
+          <span style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-right: 6px;">Candidate Skills:</span>
+          <span id="studentSkillsList"></span>
         </div>
       </div>
 
@@ -124,17 +109,30 @@
 
     <script>
       const userStr = localStorage.getItem('acadgraph_user');
-      if (userStr) {
+      if (userStr && localStorage.getItem('acadgraph_token')) {
         try {
           const u = JSON.parse(userStr);
           document.getElementById('tenantPill').innerText = u.university_id || 'RECS';
           document.getElementById('userName').innerText = u.name || 'Academic User';
-          document.getElementById('userRole').innerText = (u.role || 'Faculty') + ' • ' + (u.university_id || 'Tenant');
+          document.getElementById('userRole').innerText = (u.role || 'User') + ' • ' + (u.university_id || 'Tenant');
           document.getElementById('userAvatar').innerText = (u.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+          document.getElementById('authBtnLabel').innerText = 'Sign Out';
+          if (u.student_id) document.getElementById('studentInput').value = u.student_id;
         } catch (e) {}
       }
 
       function setStudent(id) { document.getElementById('studentInput').value = id; fetchRecs(); }
+
+      async function loadStudents() {
+        try {
+          const res = await fetch('/api/students');
+          if (!res.ok) return;
+          const students = await res.json();
+          document.getElementById('studentChips').innerHTML = students.slice(0, 8).map(s =>
+            `<span class="badge-sample" title="${s.name} (${s.department})" onclick="setStudent('${s.student_id}')">${s.student_id}</span>`
+          ).join('');
+        } catch (e) {}
+      }
 
       async function fetchRecs() {
         const id = document.getElementById('studentInput').value.trim();
@@ -147,15 +145,24 @@
         try {
           const res = await fetch(`/recommendations/${encodeURIComponent(id)}`);
           const data = await res.json();
-          const recs = data.recommendations || [];
+          document.getElementById('engineMode').innerText = data.mode || 'Dynamic Engine';
 
+          if (data.student_skills && data.student_skills.length) {
+            document.getElementById('studentSkillsBar').style.display = 'block';
+            document.getElementById('studentSkillsList').innerHTML = data.student_skills.map(s => `<span class="skill-chip">${s}</span>`).join('');
+          } else {
+            document.getElementById('studentSkillsBar').style.display = 'none';
+          }
+
+          const recs = data.recommendations || [];
           if (recs.length === 0) {
-            area.innerHTML = '<div class="card" style="color: var(--text-muted);">No project recommendations found for this student ID.</div>';
+            area.innerHTML = '<div class="card" style="color: var(--text-muted);">No project recommendations found.</div>';
             return;
           }
 
           recs.forEach((p, idx) => {
             const pct = p.match_score ? Math.round(p.match_score * 100) : (p.skill_match_score || 85);
+            const skillsHtml = (p.matched_skills || []).map(sk => `<span class="skill-chip">${sk}</span>`).join('');
             const div = document.createElement('div');
             div.className = 'card-rec';
             div.innerHTML = `
@@ -165,9 +172,10 @@
                   <strong style="font-size: 14px; color: var(--accent-primary);">${pct}% Match</strong>
                 </div>
                 <div class="p-title">${p.project_name || p.project_id || 'Research Project'}</div>
+                <div style="margin-top:8px;">${skillsHtml}</div>
               </div>
               <div>
-                <div class="progress-track" style="margin-bottom: 12px;">
+                <div class="progress-track" style="margin-bottom: 10px;">
                   <div class="progress-fill" style="width: ${pct}%;"></div>
                 </div>
                 <div class="reason-box">${p.recommendation_reason || p.reason || 'High skill overlap identified.'}</div>
@@ -182,6 +190,7 @@
         }
       }
 
+      loadStudents();
       fetchRecs();
     </script>
   </body>

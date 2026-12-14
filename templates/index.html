@@ -5,6 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AcadGraph | Academic Knowledge Graph Platform</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <style>
+      .insight-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 24px;
+      }
+      .gap-mini-row {
+        margin-bottom: 12px;
+      }
+      .gap-mini-row:last-child {
+        margin-bottom: 0;
+      }
+      .gap-mini-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 5px;
+      }
+      @media (max-width: 960px) {
+        .insight-grid { grid-template-columns: 1fr; }
+      }
+    </style>
   </head>
   <body>
     <aside class="sidebar">
@@ -19,7 +42,7 @@
           </div>
           <span class="brand-text">AcadGraph</span>
         </a>
-        <span class="badge-tenant" id="tenantPill">UNI_ANNA</span>
+        <span class="badge-tenant" id="tenantPill">GUEST</span>
       </div>
 
       <div class="nav-sections">
@@ -68,15 +91,14 @@
 
       <div class="user-footer" id="userFooter">
         <div class="user-card">
-          <div class="user-avatar" id="userAvatar">KK</div>
+          <div class="user-avatar" id="userAvatar">AG</div>
           <div class="user-info">
-            <div class="user-name" id="userName">Dr. K. Kumar</div>
-            <div class="user-role" id="userRole">Faculty • UNI_ANNA</div>
+            <div class="user-name" id="userName">Not Signed In</div>
+            <div class="user-role" id="userRole">Guest Viewer</div>
           </div>
         </div>
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-          <span>Sign Out</span>
+        <a href="/login" id="authBtn" class="btn-logout" onclick="if(localStorage.getItem('acadgraph_token')) localStorage.clear();">
+          <span id="authBtnLabel">Sign In</span>
         </a>
       </div>
     </aside>
@@ -85,27 +107,23 @@
       <div class="page-header-bar">
         <div>
           <h1 class="page-title">Academic Knowledge Overview</h1>
-          <p class="page-desc">
-            Multi-tenant syllabus extraction, knowledge graph discovery, and Gemini GraphRAG intelligence.
-          </p>
+          <p class="page-desc">Live multi-tenant graph metrics, curriculum insights, and agentic GraphRAG tools.</p>
         </div>
         <div class="header-actions">
-          <div class="top-status-pill">
-            <div class="pulse-dot"></div>
-            <span>Graph Engine Active</span>
-          </div>
-          <a href="/upload" class="btn-primary">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-            <span>Ingest Document</span>
-          </a>
+          <div class="top-status-pill"><div class="pulse-dot"></div><span>Live Data Synced</span></div>
+          <a href="/login" id="headerAuthBtn" class="btn-secondary">Switch Account</a>
+          <a href="/upload" class="btn-primary">+ Ingest Document</a>
         </div>
       </div>
 
-      <!-- Live KPI Metrics -->
+      <!-- 100% Live KPI Strip -->
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-header">
             <span class="stat-badge">GRAPH NODES</span>
+            <div class="stat-icon" style="background:var(--accent-soft);color:var(--accent-primary);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></svg>
+            </div>
           </div>
           <div class="stat-val" id="kpiNodes">--</div>
           <div class="stat-lbl">Indexed academic entities</div>
@@ -113,7 +131,10 @@
 
         <div class="stat-card">
           <div class="stat-header">
-            <span class="stat-badge">SEMANTIC EDGES</span>
+            <span class="stat-badge">RELATIONSHIPS</span>
+            <div class="stat-icon" style="background:var(--accent-emerald-soft);color:var(--accent-emerald);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </div>
           </div>
           <div class="stat-val" id="kpiRels">--</div>
           <div class="stat-lbl">Connected triples & skills</div>
@@ -121,18 +142,24 @@
 
         <div class="stat-card">
           <div class="stat-header">
-            <span class="stat-badge">TENANTS</span>
+            <span class="stat-badge">UNIVERSITIES</span>
+            <div class="stat-icon" style="background:#f5f3ff;color:#7c3aed;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 20 7 4 7"/><line x1="6" x2="6" y1="10" y2="20"/><line x1="18" x2="18" y1="10" y2="20"/></svg>
+            </div>
           </div>
-          <div class="stat-val" id="kpiTenants">4</div>
-          <div class="stat-lbl">Isolated university workspaces</div>
+          <div class="stat-val" id="kpiTenants">--</div>
+          <div class="stat-lbl">Isolated university tenants</div>
         </div>
 
         <div class="stat-card">
           <div class="stat-header">
-            <span class="stat-badge">GRAPHRAG AI</span>
+            <span class="stat-badge">RBAC ACCOUNTS</span>
+            <div class="stat-icon" style="background:var(--accent-amber-soft);color:var(--accent-amber);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
           </div>
-          <div class="stat-val" style="color: var(--accent-primary);">Gemini Live</div>
-          <div class="stat-lbl">PBKDF2 & RBAC protected</div>
+          <div class="stat-val" id="kpiUsers">--</div>
+          <div class="stat-lbl"><span id="kpiLogs">0</span> logged document ingestions</div>
         </div>
       </div>
 
@@ -147,7 +174,7 @@
               </div>
             </div>
             <div class="module-title">AI Copilot</div>
-            <div class="module-desc">Query courses, faculty mentors, and project skill overlaps in natural language with Gemini synthesis.</div>
+            <div class="module-desc">Ask questions across courses, faculty, and projects with Gemini GraphRAG synthesis.</div>
           </div>
           <div class="module-arrow"><span>Open Copilot</span><span>→</span></div>
         </a>
@@ -161,7 +188,7 @@
               </div>
             </div>
             <div class="module-title">Document Studio</div>
-            <div class="module-desc">Upload PDF, Word, or syllabus text to extract students, skills, and project triples into the graph.</div>
+            <div class="module-desc">Extract students, faculty, courses, and skills from PDF/Word/text into Neo4j & SQLite.</div>
           </div>
           <div class="module-arrow"><span>Launch Studio</span><span>→</span></div>
         </a>
@@ -175,7 +202,7 @@
               </div>
             </div>
             <div class="module-title">Knowledge Graph</div>
-            <div class="module-desc">Explore 1-hop and 2-hop academic connections across universities, projects, faculty, and skills.</div>
+            <div class="module-desc">Inspect multi-hop relationships across students, mentors, projects, and skills.</div>
           </div>
           <div class="module-arrow"><span>Explore Graph</span><span>→</span></div>
         </a>
@@ -189,7 +216,7 @@
               </div>
             </div>
             <div class="module-title">Project Recommendations</div>
-            <div class="module-desc">Rank suitable research projects for each student using multi-attribute skill overlap scoring.</div>
+            <div class="module-desc">Rank top-matching academic projects using student skill overlap scoring.</div>
           </div>
           <div class="module-arrow"><span>View Matches</span><span>→</span></div>
         </a>
@@ -203,7 +230,7 @@
               </div>
             </div>
             <div class="module-title">Skill Gap Analysis</div>
-            <div class="module-desc">Spot high-demand project skills missing from student coursework so departments can update syllabi.</div>
+            <div class="module-desc">Identify high-demand project skills missing from student training.</div>
           </div>
           <div class="module-arrow"><span>Inspect Gaps</span><span>→</span></div>
         </a>
@@ -217,40 +244,83 @@
               </div>
             </div>
             <div class="module-title">Temporal Trends</div>
-            <div class="module-desc">Track course enrollment flows across semesters and annual faculty publication growth.</div>
+            <div class="module-desc">Analyze semester enrollment flows and annual research publication volume.</div>
           </div>
           <div class="module-arrow"><span>View Trends</span><span>→</span></div>
         </a>
+      </div>
+
+      <!-- Live Snapshot Preview -->
+      <div class="insight-grid">
+        <div class="card" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="font-size:15px;font-weight:700;">Top Curriculum Skill Gaps</h3>
+            <a href="/knowledge-gap" style="font-size:12px;color:var(--accent-primary);text-decoration:none;font-weight:600;">View all →</a>
+          </div>
+          <div id="liveGapPreview" style="color:var(--text-muted);font-size:13px;">Loading live skill gaps...</div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="font-size:15px;font-weight:700;">Publication Output (Recent Years)</h3>
+            <a href="/temporal" style="font-size:12px;color:var(--accent-primary);text-decoration:none;font-weight:600;">Full timeline →</a>
+          </div>
+          <div id="livePubPreview" style="color:var(--text-muted);font-size:13px;">Loading live publications...</div>
+        </div>
       </div>
     </main>
 
     <script>
       const userStr = localStorage.getItem('acadgraph_user');
-      if (userStr) {
+      const token = localStorage.getItem('acadgraph_token');
+      if (userStr && token) {
         try {
           const u = JSON.parse(userStr);
-          document.getElementById('tenantPill').innerText = u.university_id || 'UNI_ANNA';
+          document.getElementById('tenantPill').innerText = u.university_id || 'ALL';
           document.getElementById('userName').innerText = u.name || 'Academic User';
-          document.getElementById('userRole').innerText = (u.role || 'Faculty') + ' • ' + (u.university_id || 'Tenant');
-          const initials = (u.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-          document.getElementById('userAvatar').innerText = initials;
+          document.getElementById('userRole').innerText = (u.role || 'User') + ' • ' + (u.university_id || 'Tenant');
+          document.getElementById('userAvatar').innerText = (u.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+          document.getElementById('authBtnLabel').innerText = 'Sign Out';
         } catch (e) {}
+      } else {
+        document.getElementById('headerAuthBtn').innerText = 'Sign In';
       }
 
       async function loadLiveMetrics() {
         try {
-          const [gRes, uRes] = await Promise.all([
-            fetch('/graph-overview'),
-            fetch('/api/universities')
+          const [dRes, gRes, tRes] = await Promise.all([
+            fetch('/api/dashboard-stats'),
+            fetch('/knowledge-gaps'),
+            fetch('/temporal-insights')
           ]);
+          if (dRes.ok) {
+            const d = await dRes.json();
+            document.getElementById('kpiNodes').innerText = d.total_nodes ?? '--';
+            document.getElementById('kpiRels').innerText = d.total_relationships ?? '--';
+            document.getElementById('kpiTenants').innerText = d.universities_count ?? '--';
+            document.getElementById('kpiUsers').innerText = d.users_count ?? '--';
+            document.getElementById('kpiLogs').innerText = d.ingestion_logs_count ?? 0;
+          }
           if (gRes.ok) {
             const g = await gRes.json();
-            document.getElementById('kpiNodes').innerText = g.total_nodes ?? '--';
-            document.getElementById('kpiRels').innerText = g.total_relationships ?? '--';
+            const top3 = (g.knowledge_gaps || []).slice(0, 3);
+            document.getElementById('liveGapPreview').innerHTML = top3.map(item => `
+              <div class="gap-mini-row">
+                <div class="gap-mini-head"><strong>${item.skill}</strong><span>${item.gap_severity}% gap (${item.affected_projects} projects)</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${item.gap_severity}%;background:var(--accent-rose);"></div></div>
+              </div>
+            `).join('');
           }
-          if (uRes.ok) {
-            const u = await uRes.json();
-            document.getElementById('kpiTenants').innerText = Array.isArray(u) ? u.length : 4;
+          if (tRes.ok) {
+            const t = await tRes.json();
+            const pubs = (t.publication_trends || []).slice(-3);
+            const maxP = Math.max(...pubs.map(p => p.publication_count || 1), 1);
+            document.getElementById('livePubPreview').innerHTML = pubs.map(p => `
+              <div class="gap-mini-row">
+                <div class="gap-mini-head"><strong>Year ${p.year}</strong><span>${p.publication_count} papers</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${Math.round((p.publication_count/maxP)*100)}%;background:var(--accent-emerald);"></div></div>
+              </div>
+            `).join('');
           }
         } catch (e) {}
       }

@@ -7,10 +7,11 @@
     <link rel="stylesheet" href="/static/css/premium.css" />
     <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
     <style>
-      .graph-workspace-grid {
+      .graph-split {
         display: grid;
-        grid-template-columns: 1fr;
-        gap: 20px;
+        grid-template-columns: 1fr 310px;
+        gap: 18px;
+        align-items: stretch;
       }
       .graph-toolbar {
         display: flex;
@@ -18,85 +19,72 @@
         justify-content: space-between;
         gap: 12px;
         flex-wrap: wrap;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
       }
       .search-box {
         display: flex;
         gap: 8px;
         flex: 1;
-        min-width: 280px;
-        max-width: 520px;
+        min-width: 260px;
+        max-width: 480px;
       }
       #graph-container {
         width: 100%;
-        height: 560px;
+        height: 550px;
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-md);
         background: #ffffff;
-        position: relative;
+      }
+      .inspector-card {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 18px;
+        height: 550px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
       }
       .dist-strip {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 20px;
+        gap: 8px;
+        margin-bottom: 18px;
       }
       .dist-chip {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-full);
-        padding: 6px 14px;
-        font-size: 12.5px;
-        color: var(--text-secondary);
-      }
-      .dist-chip strong {
-        color: var(--text-primary);
-        font-weight: 700;
-      }
-      .legend {
-        display: flex;
-        gap: 18px;
-        flex-wrap: wrap;
-        margin-top: 14px;
-        padding-top: 14px;
-        border-top: 1px solid var(--border-subtle);
-      }
-      .legend-item {
-        display: flex;
-        align-items: center;
-        gap: 7px;
+        padding: 5px 12px;
         font-size: 12px;
         color: var(--text-secondary);
       }
-      .legend-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-      }
-      .node-info {
-        margin-top: 18px;
-        background: var(--bg-canvas);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-md);
-        padding: 18px 20px;
-        display: none;
-      }
-      .connection-list {
+      .dist-chip strong { color: var(--text-primary); font-weight: 700; }
+      .legend {
         display: flex;
+        gap: 16px;
         flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 10px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-subtle);
       }
+      .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+      .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
       .connection-item {
         background: #ffffff;
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-sm);
-        padding: 5px 11px;
+        padding: 7px 10px;
         font-size: 12px;
         color: var(--text-primary);
+        margin-bottom: 6px;
+      }
+      @media (max-width: 1120px) {
+        .graph-split { grid-template-columns: 1fr; }
+        .inspector-card { height: auto; max-height: 360px; }
       }
     </style>
   </head>
@@ -137,11 +125,11 @@
         <div class="user-card">
           <div class="user-avatar" id="userAvatar">AG</div>
           <div class="user-info">
-            <div class="user-name" id="userName">Academic Explorer</div>
-            <div class="user-role" id="userRole">Researcher</div>
+            <div class="user-name" id="userName">Guest Viewer</div>
+            <div class="user-role" id="userRole">Read Access</div>
           </div>
         </div>
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
+        <a href="/login" class="btn-logout" onclick="if(localStorage.getItem('acadgraph_token')) localStorage.clear();"><span id="authBtnLabel">Sign In</span></a>
       </div>
     </aside>
 
@@ -149,7 +137,7 @@
       <div class="page-header-bar">
         <div>
           <h1 class="page-title">Knowledge Graph Explorer</h1>
-          <p class="page-desc">Search any student, faculty mentor, project, skill, or university to inspect 1-hop and 2-hop connections.</p>
+          <p class="page-desc">Click any node in the graph to inspect its metadata and 1-hop/2-hop neighbors side-by-side.</p>
         </div>
         <div class="header-actions">
           <div class="dist-chip">Nodes: <strong id="totalNodes">--</strong></div>
@@ -157,20 +145,17 @@
         </div>
       </div>
 
-      <!-- Compact Entity Distribution Strip -->
       <div class="dist-strip" id="entityGrid"></div>
 
-      <!-- Clean Graph Canvas Card -->
-      <div class="card" style="padding: 20px;">
+      <div class="card" style="padding: 18px;">
         <div class="graph-toolbar">
           <div class="search-box">
-            <input type="text" id="searchInput" placeholder="Search S0001, Dr. Kumar, Python, P001, UNI_SRM..." onkeydown="handleSearchKey(event)" />
+            <input type="text" id="searchInput" placeholder="Search S0001, Dr. Kumar, Python, P001, UNI_ANNA..." onkeydown="handleSearchKey(event)" />
             <button class="btn-primary" onclick="searchNode()">Search</button>
           </div>
-
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn-secondary" onclick="loadInteractiveGraph()">Reset Graph</button>
-            <button class="btn-secondary" onclick="fitGraph()">Fit View</button>
+            <button class="btn-secondary" onclick="fitGraph()">Fit</button>
             <button class="btn-secondary" onclick="stabilizeGraph()">Stabilize</button>
             <button class="btn-secondary" onclick="clearSelection()">Clear</button>
           </div>
@@ -186,24 +171,32 @@
           <span class="badge-sample" onclick="setSearchTerm('UNI_IITM')">UNI_IITM</span>
         </div>
 
-        <div id="graph-container"></div>
-        <div style="margin-top: 10px; color: var(--text-muted); font-size: 12.5px;" id="graphStatus">Loading graph...</div>
-
-        <!-- Node Details Drawer -->
-        <div class="node-info" id="nodeInfo">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-            <h4 style="font-size: 15px; font-weight: 700;" id="nodeName">-</h4>
-            <span class="badge-tenant" id="nodeType">-</span>
+        <div class="graph-split">
+          <div>
+            <div id="graph-container"></div>
+            <div style="margin-top: 8px; color: var(--text-muted); font-size: 12px;" id="graphStatus">Loading graph...</div>
           </div>
-          <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 8px;">
-            <strong>ID:</strong> <span id="nodeBusinessId">-</span> &nbsp;•&nbsp;
-            <strong>Graph Key:</strong> <span id="nodeId" style="font-family: var(--font-mono);">-</span>
-          </p>
-          <div style="font-weight: 600; font-size: 12.5px; color: var(--text-primary);">Connected Hops:</div>
-          <div class="connection-list" id="connectionList"></div>
+
+          <div class="inspector-card">
+            <div id="inspectorEmpty" style="color: var(--text-muted); font-size: 13px; margin: auto 0; text-align: center;">
+              Select any node on the graph canvas to inspect its properties and connected relationships.
+            </div>
+
+            <div id="nodeInfo" style="display: none;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <span class="badge-tenant" id="nodeType">-</span>
+              </div>
+              <h3 style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;" id="nodeName">-</h3>
+              <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
+                <strong>Business ID:</strong> <span id="nodeBusinessId">-</span><br/>
+                <strong>Key:</strong> <span id="nodeId" style="font-family: var(--font-mono);">-</span>
+              </p>
+              <div style="font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 8px;">Connected Hops</div>
+              <div id="connectionList"></div>
+            </div>
+          </div>
         </div>
 
-        <!-- Color Legend -->
         <div class="legend">
           <div class="legend-item"><div class="legend-dot" style="background: #2563eb;"></div> Student</div>
           <div class="legend-item"><div class="legend-dot" style="background: #059669;"></div> Faculty</div>
@@ -217,31 +210,24 @@
 
     <script>
       const userStr = localStorage.getItem('acadgraph_user');
-      if (userStr) {
+      if (userStr && localStorage.getItem('acadgraph_token')) {
         try {
           const u = JSON.parse(userStr);
           document.getElementById('tenantPill').innerText = u.university_id || 'GRAPH';
           document.getElementById('userName').innerText = u.name || 'Academic User';
-          document.getElementById('userRole').innerText = (u.role || 'Researcher') + ' • ' + (u.university_id || 'Tenant');
+          document.getElementById('userRole').innerText = (u.role || 'User') + ' • ' + (u.university_id || 'Tenant');
           document.getElementById('userAvatar').innerText = (u.name || 'AG').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+          document.getElementById('authBtnLabel').innerText = 'Sign Out';
         } catch (e) {}
       }
 
-      let network = null;
-      let nodeData = null;
-      let edgeData = null;
-      let graphData = null;
+      let network = null, nodeData = null, edgeData = null, graphData = null;
 
       function getNodeColor(label) {
         const colors = {
-          "Student": "#2563eb",
-          "Faculty": "#059669",
-          "Course": "#7c3aed",
-          "Project": "#d97706",
-          "Skill": "#0891b2",
-          "University": "#4f46e5",
-          "Topic": "#64748b",
-          "Admin": "#db2777"
+          "Student": "#2563eb", "Faculty": "#059669", "Course": "#7c3aed",
+          "Project": "#d97706", "Skill": "#0891b2", "University": "#4f46e5",
+          "Topic": "#64748b", "Admin": "#db2777"
         };
         return colors[label] || "#64748b";
       }
@@ -251,74 +237,43 @@
           const res = await fetch("/graph-overview");
           if (!res.ok) throw new Error("Unable to load graph overview.");
           const data = await res.json();
-
           document.getElementById("totalNodes").innerText = data.total_nodes;
           document.getElementById("totalRelationships").innerText = data.total_relationships;
-
-          const grid = document.getElementById("entityGrid");
-          grid.innerHTML = "";
-          data.nodes.forEach(item => {
-            const chip = document.createElement("div");
-            chip.className = "dist-chip";
-            chip.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${getNodeColor(item.label)};"></span><span>${item.label}</span><strong>${item.count}</strong>`;
-            grid.appendChild(chip);
-          });
-        } catch (err) {
-          document.getElementById("entityGrid").innerHTML = `<span style="color: var(--text-muted); font-size:12px;">${err.message}</span>`;
-        }
+          document.getElementById("entityGrid").innerHTML = data.nodes.map(item =>
+            `<div class="dist-chip"><span style="width:8px;height:8px;border-radius:50%;background:${getNodeColor(item.label)};"></span><span>${item.label}</span><strong>${item.count}</strong></div>`
+          ).join("");
+        } catch (err) {}
       }
 
       function createNetwork(data) {
         graphData = data;
-
         const nodes = data.nodes.map(node => {
           const displayName = node.display_name || node.name || node.businessId || "Unknown";
           const businessId = node.businessId || "N/A";
           const nodeType = node.nodeType || node.label || "Entity";
           const bg = getNodeColor(nodeType);
-
           return {
-            id: node.id,
-            label: displayName,
+            id: node.id, label: displayName,
             title: `${nodeType}: ${displayName} (${businessId})`,
-            shape: "dot",
-            size: nodeType === "University" ? 24 : 16,
-            color: {
-              background: bg,
-              border: "#ffffff",
-              highlight: { background: "#0f172a", border: bg }
-            },
-            font: {
-              color: "#1e293b",
-              size: 12,
-              face: "Plus Jakarta Sans, sans-serif",
-              strokeWidth: 3,
-              strokeColor: "#ffffff"
-            },
-            nodeType: nodeType,
-            displayName: displayName,
-            businessId: businessId,
-            properties: node.properties || {}
+            shape: "dot", size: nodeType === "University" ? 24 : 16,
+            color: { background: bg, border: "#ffffff", highlight: { background: "#0f172a", border: bg } },
+            font: { color: "#1e293b", size: 12, face: "Plus Jakarta Sans, sans-serif", strokeWidth: 3, strokeColor: "#ffffff" },
+            nodeType, displayName, businessId, properties: node.properties || {}
           };
         });
 
         const edges = data.relationships.map(rel => ({
-          from: rel.source,
-          to: rel.target,
-          label: rel.type,
-          arrows: "to",
+          from: rel.source, to: rel.target, label: rel.type, arrows: "to",
           font: { size: 9, align: "middle", color: "#64748b", strokeWidth: 2, strokeColor: "#ffffff" },
-          color: { color: "#cbd5e1", highlight: "#4f46e5" },
-          smooth: { type: "dynamic" }
+          color: { color: "#cbd5e1", highlight: "#4f46e5" }, smooth: { type: "dynamic" }
         }));
 
         nodeData = new vis.DataSet(nodes);
         edgeData = new vis.DataSet(edges);
         const container = document.getElementById("graph-container");
-
         if (network) { network.destroy(); network = null; }
 
-        const options = {
+        network = new vis.Network(container, { nodes: nodeData, edges: edgeData }, {
           interaction: { hover: true, navigationButtons: true, keyboard: true, zoomView: true, dragView: true },
           physics: {
             enabled: true,
@@ -327,102 +282,77 @@
           },
           nodes: { borderWidth: 2 },
           edges: { width: 1.2, selectionWidth: 2 }
-        };
-
-        network = new vis.Network(container, { nodes: nodeData, edges: edgeData }, options);
-        network.on("click", function(params) {
-          if (params.nodes.length === 0) return;
-          showNodeDetails(params.nodes[0]);
         });
 
-        document.getElementById("graphStatus").innerText = `Showing ${data.nodes.length} nodes and ${data.relationships.length} relationships. Click any node to inspect.`;
+        network.on("click", params => { if (params.nodes.length > 0) showNodeDetails(params.nodes[0]); });
+        document.getElementById("graphStatus").innerText = `Rendered ${data.nodes.length} nodes and ${data.relationships.length} relationships.`;
       }
 
       async function loadInteractiveGraph() {
-        const status = document.getElementById("graphStatus");
-        status.innerText = "Loading graph...";
+        document.getElementById("graphStatus").innerText = "Loading graph...";
         try {
-          const res = await fetch("/graph-data");
-          if (!res.ok) throw new Error("Unable to load graph data.");
-          const data = await res.json();
+          const data = await (await fetch("/graph-data")).json();
           createNetwork(data);
           clearNodeDetails();
           setTimeout(() => fitGraph(), 900);
-        } catch (err) {
-          status.innerText = "Error: " + err.message;
-        }
+        } catch (err) { document.getElementById("graphStatus").innerText = "Error: " + err.message; }
       }
 
       async function searchNode() {
         const searchText = document.getElementById("searchInput").value.trim();
         const status = document.getElementById("graphStatus");
-        if (!searchText) { status.innerText = "Enter an entity ID or name to search."; return; }
-
+        if (!searchText) { status.innerText = "Enter an entity ID or name."; return; }
         status.innerText = `Searching "${searchText}"...`;
         try {
           const res = await fetch("/graph-data/entity/" + encodeURIComponent(searchText));
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.detail || `Entity "${searchText}" was not found.`);
-          }
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `Not found.`);
           const data = await res.json();
-          if (!data.nodes || data.nodes.length === 0) throw new Error(`No connections found for "${searchText}".`);
           createNetwork(data);
           if (network) {
             network.stabilize(240);
-            setTimeout(() => network.fit({ animation: { duration: 600, easing: "easeInOutQuad" } }), 900);
+            setTimeout(() => network.fit({ animation: { duration: 600 } }), 900);
             if (data.center) setTimeout(() => showNodeDetails(data.center), 1000);
             setTimeout(() => network.setOptions({ physics: { enabled: false } }), 1400);
           }
-        } catch (err) {
-          status.innerText = err.message;
-        }
+        } catch (err) { status.innerText = err.message; }
       }
 
       function showNodeDetails(nodeId) {
         if (!nodeData) return;
         const selected = nodeData.get(nodeId);
         if (!selected) return;
-
+        document.getElementById("inspectorEmpty").style.display = "none";
         document.getElementById("nodeInfo").style.display = "block";
         document.getElementById("nodeType").innerText = selected.nodeType || "Entity";
         document.getElementById("nodeName").innerText = selected.displayName || "-";
         document.getElementById("nodeBusinessId").innerText = selected.businessId || "-";
         document.getElementById("nodeId").innerText = selected.id || "-";
 
-        const list = document.getElementById("connectionList");
-        list.innerHTML = "";
         const connections = [];
         if (graphData) {
           graphData.relationships.forEach(rel => {
-            if (rel.source === nodeId) {
-              const target = nodeData.get(rel.target);
-              if (target) connections.push(`→ ${rel.type} → ${target.displayName}`);
-            }
-            if (rel.target === nodeId) {
-              const src = nodeData.get(rel.source);
-              if (src) connections.push(`← ${rel.type} ← ${src.displayName}`);
-            }
+            if (rel.source === nodeId && nodeData.get(rel.target)) connections.push(`→ ${rel.type} → ${nodeData.get(rel.target).displayName}`);
+            if (rel.target === nodeId && nodeData.get(rel.source)) connections.push(`← ${rel.type} ← ${nodeData.get(rel.source).displayName}`);
           });
         }
-        list.innerHTML = connections.length === 0
+        document.getElementById("connectionList").innerHTML = connections.length === 0
           ? `<div class="connection-item">No direct relationships found.</div>`
           : connections.map(c => `<div class="connection-item">${c}</div>`).join("");
 
         if (network) {
           network.selectNodes([nodeId]);
-          network.focus(nodeId, { scale: 1.35, animation: { duration: 500, easing: "easeInOutQuad" } });
+          network.focus(nodeId, { scale: 1.35, animation: { duration: 500 } });
         }
       }
 
       function clearNodeDetails() {
         document.getElementById("nodeInfo").style.display = "none";
-        document.getElementById("connectionList").innerHTML = "";
+        document.getElementById("inspectorEmpty").style.display = "block";
       }
 
       function setSearchTerm(term) { document.getElementById("searchInput").value = term; searchNode(); }
       function handleSearchKey(e) { if (e.key === "Enter") searchNode(); }
-      function fitGraph() { if (network) network.fit({ animation: { duration: 500, easing: "easeInOutQuad" } }); }
+      function fitGraph() { if (network) network.fit({ animation: { duration: 500 } }); }
       function stabilizeGraph() {
         if (!network) return;
         network.setOptions({ physics: { enabled: true } });

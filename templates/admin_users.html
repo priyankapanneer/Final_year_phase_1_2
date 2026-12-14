@@ -6,55 +6,14 @@
     <title>User Access | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
     <style>
-      .filter-bar {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-        margin-bottom: 18px;
-        flex-wrap: wrap;
-      }
-      .role-pill {
-        font-family: var(--font-mono);
-        font-size: 11px;
-        font-weight: 700;
-        padding: 3px 9px;
-        border-radius: var(--radius-full);
-        background: var(--bg-subtle);
-        color: var(--text-secondary);
-      }
+      .filter-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+      .role-pill { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-full); background: var(--bg-subtle); color: var(--text-secondary); }
       .role-super { background: var(--accent-primary); color: #ffffff; }
       .role-admin { background: var(--accent-soft); color: var(--accent-primary); }
-      .btn-del {
-        background: transparent;
-        border: 1px solid var(--border-subtle);
-        color: var(--text-secondary);
-        padding: 5px 11px;
-        border-radius: var(--radius-sm);
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-      }
+      .btn-del { background: transparent; border: 1px solid var(--border-subtle); color: var(--text-secondary); padding: 5px 11px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; cursor: pointer; }
       .btn-del:hover { border-color: #fecaca; color: var(--accent-rose); background: var(--accent-rose-soft); }
-      .modal-bg {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.45);
-        backdrop-filter: blur(4px);
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-        padding: 20px;
-      }
-      .modal-card {
-        background: #ffffff;
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-lg);
-        width: 100%;
-        max-width: 480px;
-        padding: 28px;
-        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.2);
-      }
+      .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+      .modal-card { background: #ffffff; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); width: 100%; max-width: 480px; padding: 28px; box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.2); }
     </style>
   </head>
   <body>
@@ -70,7 +29,7 @@
           </div>
           <span class="brand-text">AcadGraph</span>
         </a>
-        <span class="badge-tenant">RBAC</span>
+        <span class="badge-tenant" id="tenantPill">RBAC</span>
       </div>
 
       <div class="nav-sections">
@@ -91,7 +50,14 @@
       </div>
 
       <div class="user-footer">
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
+        <div class="user-card">
+          <div class="user-avatar" id="userAvatar">AG</div>
+          <div class="user-info">
+            <div class="user-name" id="userName">Not Signed In</div>
+            <div class="user-role" id="userRole">Guest</div>
+          </div>
+        </div>
+        <a href="/login" class="btn-logout" onclick="if(localStorage.getItem('acadgraph_token')) localStorage.clear();"><span id="authBtnLabel">Sign In</span></a>
       </div>
     </aside>
 
@@ -101,23 +67,24 @@
           <h1 class="page-title">User Access Control</h1>
           <p class="page-desc">Manage university administrators, faculty mentors, and students under strict tenant isolation.</p>
         </div>
-        <button class="btn-primary" onclick="openModal()">+ Add User</button>
+        <button class="btn-primary" id="addUserBtn" onclick="openModal()">+ Add User</button>
+      </div>
+
+      <div id="rbacNotice" class="rbac-banner" style="display: none;">
+        <span id="rbacNoticeText">Sign in with Admin or Faculty credentials to view the tenant user directory.</span>
+        <a href="/login" class="btn-primary" style="padding: 7px 14px; font-size: 12.5px; white-space: nowrap;">Sign In →</a>
       </div>
 
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-val" id="statTotalUsers">0</div><div class="stat-lbl">Total Users</div></div>
+        <div class="stat-card"><div class="stat-val" id="statTotalUsers">0</div><div class="stat-lbl">Visible Users</div></div>
         <div class="stat-card"><div class="stat-val" id="statTotalAdmins">0</div><div class="stat-lbl">University Admins</div></div>
         <div class="stat-card"><div class="stat-val" id="statTotalFaculty">0</div><div class="stat-lbl">Faculty</div></div>
         <div class="stat-card"><div class="stat-val" id="statTotalStudents">0</div><div class="stat-lbl">Students</div></div>
       </div>
 
       <div class="filter-bar">
-        <select id="filterUni" onchange="renderFilteredUsers()" style="max-width: 220px;">
-          <option value="ALL">All Universities</option>
-          <option value="UNI_ANNA">Anna University</option>
-          <option value="UNI_IITM">IIT Madras</option>
-          <option value="UNI_SRM">SRM Institute</option>
-          <option value="UNI_MIT">MIT Campus</option>
+        <select id="filterUni" onchange="renderFilteredUsers()" style="max-width: 240px;">
+          <option value="ALL">All Visible Universities</option>
         </select>
         <select id="filterRole" onchange="renderFilteredUsers()" style="max-width: 200px;">
           <option value="ALL">All Roles</option>
@@ -157,12 +124,7 @@
             </div>
             <div class="form-group">
               <label for="uTenant">University</label>
-              <select id="uTenant">
-                <option value="UNI_ANNA">Anna University</option>
-                <option value="UNI_IITM">IIT Madras</option>
-                <option value="UNI_SRM">SRM Institute</option>
-                <option value="UNI_MIT">MIT Campus</option>
-              </select>
+              <select id="uTenant"></select>
             </div>
           </div>
           <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px;">
@@ -175,19 +137,55 @@
 
     <script>
       let allUsersCache = [];
+      let currentUser = null;
+      const userStr = localStorage.getItem('acadgraph_user');
+      const token = localStorage.getItem('acadgraph_token');
+      if (userStr && token) {
+        try {
+          currentUser = JSON.parse(userStr);
+          document.getElementById('tenantPill').innerText = currentUser.university_id || 'RBAC';
+          document.getElementById('userName').innerText = currentUser.name || 'Academic User';
+          document.getElementById('userRole').innerText = (currentUser.role || 'User') + ' • ' + (currentUser.university_id || 'Tenant');
+          document.getElementById('userAvatar').innerText = (currentUser.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+          document.getElementById('authBtnLabel').innerText = 'Sign Out';
+          if (currentUser.role !== 'SUPER_ADMIN' && currentUser.role !== 'UNIVERSITY_ADMIN') {
+            document.getElementById('addUserBtn').style.display = 'none';
+          }
+        } catch (e) {}
+      }
+
       function getAuthHeaders() {
         const headers = { 'Content-Type': 'application/json' };
-        const token = localStorage.getItem('acadgraph_token');
-        if (token) headers['Authorization'] = 'Bearer ' + token;
+        const t = localStorage.getItem('acadgraph_token');
+        if (t) headers['Authorization'] = 'Bearer ' + t;
         return headers;
       }
       function openModal() { document.getElementById('modalBg').style.display = 'flex'; }
       function closeModal() { document.getElementById('modalBg').style.display = 'none'; }
 
+      async function loadUniversityDropdowns() {
+        try {
+          const unis = await (await fetch('/api/universities')).json();
+          const filterSel = document.getElementById('filterUni');
+          const modalSel = document.getElementById('uTenant');
+          filterSel.innerHTML = '<option value="ALL">All Visible Universities</option>' + unis.map(u => `<option value="${u.university_id}">${u.name}</option>`).join('');
+          modalSel.innerHTML = unis.map(u => `<option value="${u.university_id}">${u.name}</option>`).join('');
+          if (currentUser && currentUser.university_id && currentUser.university_id !== 'ALL') {
+            modalSel.value = currentUser.university_id;
+          }
+        } catch (e) {}
+      }
+
       async function fetchUsers() {
         try {
           const res = await fetch('/api/admin/users', { headers: getAuthHeaders() });
-          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Sign in required to view user directory');
+          if (!res.ok) {
+            const msg = (await res.json().catch(() => ({}))).detail || 'Sign in required';
+            document.getElementById('rbacNotice').style.display = 'flex';
+            document.getElementById('rbacNoticeText').innerHTML = `<strong>RBAC Notice:</strong> ${msg}`;
+            document.getElementById('usersTbody').innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">${msg}</td></tr>`;
+            return;
+          }
           allUsersCache = await res.json();
           document.getElementById('statTotalUsers').innerText = allUsersCache.length;
           document.getElementById('statTotalAdmins').innerText = allUsersCache.filter(u => u.role === 'UNIVERSITY_ADMIN').length;
@@ -208,6 +206,7 @@
           tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:28px;">No matching users.</td></tr>';
           return;
         }
+        const canDelete = currentUser && (currentUser.role === 'SUPER_ADMIN' || currentUser.role === 'UNIVERSITY_ADMIN');
         tbody.innerHTML = filtered.map(u => {
           const isSuper = u.role === 'SUPER_ADMIN';
           const badgeClass = isSuper ? 'role-pill role-super' : (u.role === 'UNIVERSITY_ADMIN' ? 'role-pill role-admin' : 'role-pill');
@@ -217,7 +216,7 @@
               <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">${u.username}</td>
               <td><span class="${badgeClass}">${u.role}</span></td>
               <td><span class="badge-tenant">${u.university_id}</span></td>
-              <td>${!isSuper ? `<button class="btn-del" onclick="deleteUser('${u.username}')">Remove</button>` : '<span style="color:var(--text-muted);font-size:11px;">Protected</span>'}</td>
+              <td>${(!isSuper && canDelete) ? `<button class="btn-del" onclick="deleteUser('${u.username}')">Remove</button>` : '<span style="color:var(--text-muted);font-size:11px;">Protected</span>'}</td>
             </tr>
           `;
         }).join('');
@@ -248,11 +247,12 @@
         if (!confirm(`Remove '${username}'?`)) return;
         try {
           const res = await fetch(`/api/admin/users/${encodeURIComponent(username)}`, { method: 'DELETE', headers: getAuthHeaders() });
-          if (!res.ok) throw new Error('Failed to delete user');
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Failed to delete user');
           fetchUsers();
         } catch (err) { alert(err.message); }
       }
 
+      loadUniversityDropdowns();
       fetchUsers();
     </script>
   </body>
