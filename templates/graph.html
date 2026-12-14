@@ -3,72 +3,85 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Knowledge Graph Explorer | AcadGraph Enterprise</title>
+    <title>Knowledge Graph | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
     <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
     <style>
-      #graph-container {
-        width: 100%;
-        height: 640px;
-        border: 1px solid var(--border-card);
-        border-radius: var(--radius-md);
-        background: #050608;
-        position: relative;
-        box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8);
-      }
-      .entity-grid {
+      .graph-workspace-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-        gap: 12px;
+        grid-template-columns: 1fr;
+        gap: 20px;
       }
-      .entity-box {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-sm);
-        padding: 14px 10px;
-        text-align: center;
-        transition: var(--transition);
-      }
-      .entity-box:hover {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: var(--border-hover);
-        transform: translateY(-2px);
-      }
-      .entity-name {
-        font-family: var(--font-mono);
-        font-size: 11px;
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        margin-bottom: 4px;
-      }
-      .entity-count {
-        font-size: 22px;
-        font-weight: 800;
-        color: #ffffff;
-      }
-      .search-area {
+      .graph-toolbar {
         display: flex;
+        align-items: center;
+        justify-content: space-between;
         gap: 12px;
-        margin-bottom: 12px;
         flex-wrap: wrap;
+        margin-bottom: 14px;
       }
-      .search-input {
-        flex: 1;
-        min-width: 260px;
-      }
-      .graph-controls {
+      .search-box {
         display: flex;
         gap: 8px;
-        margin-bottom: 16px;
+        flex: 1;
+        min-width: 280px;
+        max-width: 520px;
+      }
+      #graph-container {
+        width: 100%;
+        height: 560px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        background: #ffffff;
+        position: relative;
+      }
+      .dist-strip {
+        display: flex;
         flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .dist-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-full);
+        padding: 6px 14px;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+      }
+      .dist-chip strong {
+        color: var(--text-primary);
+        font-weight: 700;
+      }
+      .legend {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
       }
       .node-info {
-        margin-top: 20px;
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--border-card);
+        margin-top: 18px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
         border-radius: var(--radius-md);
-        padding: 20px;
+        padding: 18px 20px;
         display: none;
       }
       .connection-list {
@@ -78,38 +91,16 @@
         margin-top: 10px;
       }
       .connection-item {
-        background: rgba(255, 255, 255, 0.06);
+        background: #ffffff;
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-sm);
-        padding: 6px 12px;
+        padding: 5px 11px;
         font-size: 12px;
         color: var(--text-primary);
-      }
-      .legend {
-        display: flex;
-        gap: 20px;
-        flex-wrap: wrap;
-        margin-top: 18px;
-        border-top: 1px solid var(--border-subtle);
-        padding-top: 16px;
-      }
-      .legend-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        color: var(--text-secondary);
-      }
-      .legend-box {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.4);
       }
     </style>
   </head>
   <body>
-    <!-- Left Sidebar -->
     <aside class="sidebar">
       <div class="brand">
         <a href="/" class="brand-wrapper">
@@ -120,209 +111,122 @@
               <polyline points="2 12 12 17 22 12"></polyline>
             </svg>
           </div>
-          <div>
-            <div class="brand-text">AcadGraph</div>
-            <div style="font-size: 10px; color: var(--text-muted); font-weight: 600;">GRAPH v2.1</div>
-          </div>
+          <span class="brand-text">AcadGraph</span>
         </a>
         <span class="badge-tenant" id="tenantPill">GRAPH</span>
       </div>
 
       <div class="nav-sections">
-        <div class="nav-group-title">Analytics & Discovery</div>
-        <a href="/" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-          <span>Dashboard</span>
-        </a>
-        <a href="/graph" class="nav-link active">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="m5 16 5.5-8"/><path d="m18.5 16-5.5-8"/></svg>
-          <span>Knowledge Graph</span>
-        </a>
-        <a href="/recommendation" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-          <span>Recommendations</span>
-        </a>
-        <a href="/knowledge-gap" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-          <span>Gap Analysis</span>
-        </a>
-        <a href="/temporal" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-          <span>Temporal Trends</span>
-        </a>
+        <div class="nav-group-title">Workspace</div>
+        <a href="/" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Overview</span></a>
+        <a href="/graph" class="nav-link active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.5 7 6.5 16"/><path d="M13.5 7 17.5 16"/><path d="M7.5 18h9"/></svg><span>Knowledge Graph</span></a>
+        <a href="/recommendation" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Recommendations</span></a>
+        <a href="/knowledge-gap" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Skill Gaps</span></a>
+        <a href="/temporal" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>Temporal Trends</span></a>
 
-        <div class="nav-group-title">Agentic AI Studio</div>
-        <a href="/chat" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>AI Copilot (GraphRAG)</span>
-        </a>
-        <a href="/upload" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
-          <span>Document Ingestion</span>
-        </a>
+        <div class="nav-group-title">AI Agents</div>
+        <a href="/chat" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>AI Copilot</span></a>
+        <a href="/upload" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>Document Studio</span></a>
 
-        <div class="nav-group-title">Governance & Administration</div>
-        <a href="/admin/users" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>User Access Control</span>
-        </a>
-        <a href="/admin/universities" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y2="12"/><line x1="10" x2="10" y2="12"/><line x1="14" x2="14" y2="12"/><line x1="18" x2="18" y2="12"/><polygon points="12 2 20 7 4 7"/></svg>
-          <span>University Tenants</span>
-        </a>
+        <div class="nav-group-title">Administration</div>
+        <a href="/admin/users" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>User Access</span></a>
+        <a href="/admin/universities" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y2="12"/><line x1="10" x2="10" y2="12"/><line x1="14" x2="14" y2="12"/><line x1="18" x2="18" y2="12"/><polygon points="12 2 20 7 4 7"/></svg><span>Universities</span></a>
       </div>
 
-      <div class="user-footer" id="userFooter">
+      <div class="user-footer">
         <div class="user-card">
           <div class="user-avatar" id="userAvatar">AG</div>
           <div class="user-info">
             <div class="user-name" id="userName">Academic Explorer</div>
-            <div class="user-role" id="userRole">RESEARCHER</div>
+            <div class="user-role" id="userRole">Researcher</div>
           </div>
         </div>
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-          <span>Sign Out</span>
-        </a>
+        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <main class="main-wrapper">
-      <!-- Top Command Bar -->
-      <div class="top-nav-bar">
-        <div class="breadcrumb-trail">
-          <span>AcadGraph</span>
-          <span>/</span>
-          <span>Analytics</span>
-          <span>/</span>
-          <span class="crumb-active">Interactive Knowledge Graph</span>
+      <div class="page-header-bar">
+        <div>
+          <h1 class="page-title">Knowledge Graph Explorer</h1>
+          <p class="page-desc">Search any student, faculty mentor, project, skill, or university to inspect 1-hop and 2-hop connections.</p>
         </div>
+        <div class="header-actions">
+          <div class="dist-chip">Nodes: <strong id="totalNodes">--</strong></div>
+          <div class="dist-chip">Edges: <strong id="totalRelationships">--</strong></div>
+        </div>
+      </div>
 
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div class="top-status-pill">
-            <div class="pulse-dot"></div>
-            <span>Neo4j Cypher Traversal Active</span>
+      <!-- Compact Entity Distribution Strip -->
+      <div class="dist-strip" id="entityGrid"></div>
+
+      <!-- Clean Graph Canvas Card -->
+      <div class="card" style="padding: 20px;">
+        <div class="graph-toolbar">
+          <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search S0001, Dr. Kumar, Python, P001, UNI_SRM..." onkeydown="handleSearchKey(event)" />
+            <button class="btn-primary" onclick="searchNode()">Search</button>
           </div>
-          <div class="badge-tenant">Multi-Hop Traversal</div>
-        </div>
-      </div>
 
-      <!-- Page Header -->
-      <div class="page-header">
-        <h1 class="page-title">Interactive Knowledge Graph Explorer</h1>
-        <p class="page-desc">
-          Traverse multi-hop relationships between students, faculty, projects, skills, and academic institutions 
-          with real-time force-directed physics.
-        </p>
-      </div>
-
-      <!-- Stats Bar -->
-      <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 24px;">
-        <div class="stat-card">
-          <div class="stat-header">
-            <span class="stat-badge">NODES POOL</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></svg>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn-secondary" onclick="loadInteractiveGraph()">Reset Graph</button>
+            <button class="btn-secondary" onclick="fitGraph()">Fit View</button>
+            <button class="btn-secondary" onclick="stabilizeGraph()">Stabilize</button>
+            <button class="btn-secondary" onclick="clearSelection()">Clear</button>
           </div>
-          <div class="stat-val" id="totalNodes">--</div>
-          <div class="stat-lbl">Total Academic Entities Loaded</div>
         </div>
 
-        <div class="stat-card">
-          <div class="stat-header">
-            <span class="stat-badge">RELATIONSHIP EDGES</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </div>
-          <div class="stat-val" id="totalRelationships">--</div>
-          <div class="stat-lbl">Interconnected Multi-Tenant Semantic Triples</div>
-        </div>
-      </div>
-
-      <!-- Entity Distribution Card -->
-      <div class="card" style="margin-bottom: 24px;">
-        <h2 style="font-size: 16px; font-weight: 700; margin-bottom: 16px;">Academic Entity Distribution</h2>
-        <div class="entity-grid" id="entityGrid">Loading distribution...</div>
-      </div>
-
-      <!-- Search & Vis Canvas Card -->
-      <div class="card">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-          <h2 style="font-size: 16px; font-weight: 700;">Multi-Hop Entity Search & Dynamic Subgraph</h2>
-          <span class="badge-tenant">1-Hop & 2-Hop Expanded</span>
-        </div>
-
-        <div class="search-area">
-          <input
-            type="text"
-            id="searchInput"
-            class="search-input"
-            placeholder="Search S0001, Priyanka, Dr. Kumar, Python, P001, Drone, SRM..."
-            onkeydown="handleSearchKey(event)"
-          />
-          <button class="btn-primary" onclick="searchNode()">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <span>Search Graph</span>
-          </button>
-        </div>
-
-        <div style="margin-top: -4px; margin-bottom: 16px;">
-          <span style="font-size: 12px; color: var(--text-muted); margin-right: 6px;">Suggested Queries:</span>
-          <span class="badge-sample" onclick="setSearchTerm('Priyanka')">Priyanka (Candidate / SRM)</span>
-          <span class="badge-sample" onclick="setSearchTerm('S0001')">S0001 (Student)</span>
-          <span class="badge-sample" onclick="setSearchTerm('Dr. Kumar')">Dr. Kumar (Faculty)</span>
-          <span class="badge-sample" onclick="setSearchTerm('Python')">Python (Skill)</span>
-          <span class="badge-sample" onclick="setSearchTerm('P001')">P001 (Project)</span>
-          <span class="badge-sample" onclick="setSearchTerm('UNI_SRM')">UNI_SRM (Institution)</span>
-        </div>
-
-        <div class="graph-controls">
-          <button class="btn-secondary" onclick="loadInteractiveGraph()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            <span>Reload Full Graph</span>
-          </button>
-          <button class="btn-secondary" onclick="fitGraph()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-            <span>Fit Canvas</span>
-          </button>
-          <button class="btn-secondary" onclick="stabilizeGraph()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 14.83 4.24 4.24"/></svg>
-            <span>Stabilize Layout</span>
-          </button>
-          <button class="btn-secondary" onclick="clearSelection()">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            <span>Clear Filter</span>
-          </button>
+        <div style="margin-bottom: 14px;">
+          <span style="font-size: 12px; color: var(--text-muted); margin-right: 4px;">Try:</span>
+          <span class="badge-sample" onclick="setSearchTerm('S0001')">S0001</span>
+          <span class="badge-sample" onclick="setSearchTerm('Dr. Kumar')">Dr. Kumar</span>
+          <span class="badge-sample" onclick="setSearchTerm('Python')">Python</span>
+          <span class="badge-sample" onclick="setSearchTerm('P001')">P001</span>
+          <span class="badge-sample" onclick="setSearchTerm('UNI_ANNA')">UNI_ANNA</span>
+          <span class="badge-sample" onclick="setSearchTerm('UNI_IITM')">UNI_IITM</span>
         </div>
 
         <div id="graph-container"></div>
-        <div style="margin-top: 10px; color: var(--text-muted); font-size: 13px;" id="graphStatus">Loading interactive graph...</div>
+        <div style="margin-top: 10px; color: var(--text-muted); font-size: 12.5px;" id="graphStatus">Loading graph...</div>
 
         <!-- Node Details Drawer -->
         <div class="node-info" id="nodeInfo">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-            <h4 style="font-size: 16px; font-weight: 700; color: #fff;">Selected Entity Metadata</h4>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+            <h4 style="font-size: 15px; font-weight: 700;" id="nodeName">-</h4>
             <span class="badge-tenant" id="nodeType">-</span>
           </div>
-          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 4px;"><strong>Entity Name:</strong> <span id="nodeName" style="color: #fff;">-</span></p>
-          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 4px;"><strong>Business Identifier:</strong> <span id="nodeBusinessId" style="color: #fff;">-</span></p>
-          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Graph Internal ID:</strong> <span id="nodeId" style="color: var(--text-muted); font-family: var(--font-mono);">-</span></p>
-          <div style="font-weight: 600; font-size: 13px; color: #ffffff; margin-bottom: 8px;">Direct Connected Traversal Hops:</div>
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 8px;">
+            <strong>ID:</strong> <span id="nodeBusinessId">-</span> &nbsp;•&nbsp;
+            <strong>Graph Key:</strong> <span id="nodeId" style="font-family: var(--font-mono);">-</span>
+          </p>
+          <div style="font-weight: 600; font-size: 12.5px; color: var(--text-primary);">Connected Hops:</div>
           <div class="connection-list" id="connectionList"></div>
         </div>
 
-        <!-- Monochrome Legend -->
+        <!-- Color Legend -->
         <div class="legend">
-          <div class="legend-item"><div class="legend-box" style="background: #ffffff;"></div> Student / Candidate</div>
-          <div class="legend-item"><div class="legend-box" style="background: #e2e8f0;"></div> Course / Module</div>
-          <div class="legend-item"><div class="legend-box" style="background: #94a3b8;"></div> Faculty / Mentor</div>
-          <div class="legend-item"><div class="legend-box" style="background: #64748b;"></div> Research Project</div>
-          <div class="legend-item"><div class="legend-box" style="background: #475569;"></div> Core Skill / Topic</div>
-          <div class="legend-item"><div class="legend-box" style="background: #334155;"></div> University Tenant</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #2563eb;"></div> Student</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #059669;"></div> Faculty</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #7c3aed;"></div> Course</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #d97706;"></div> Project</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #0891b2;"></div> Skill</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #4f46e5;"></div> University</div>
         </div>
       </div>
     </main>
 
     <script>
+      const userStr = localStorage.getItem('acadgraph_user');
+      if (userStr) {
+        try {
+          const u = JSON.parse(userStr);
+          document.getElementById('tenantPill').innerText = u.university_id || 'GRAPH';
+          document.getElementById('userName').innerText = u.name || 'Academic User';
+          document.getElementById('userRole').innerText = (u.role || 'Researcher') + ' • ' + (u.university_id || 'Tenant');
+          document.getElementById('userAvatar').innerText = (u.name || 'AG').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        } catch (e) {}
+      }
+
       let network = null;
       let nodeData = null;
       let edgeData = null;
@@ -330,13 +234,14 @@
 
       function getNodeColor(label) {
         const colors = {
-          "Student": "#ffffff",
-          "Course": "#e2e8f0",
-          "Faculty": "#94a3b8",
-          "Project": "#64748b",
-          "Skill": "#475569",
-          "University": "#334155",
-          "Topic": "#334155"
+          "Student": "#2563eb",
+          "Faculty": "#059669",
+          "Course": "#7c3aed",
+          "Project": "#d97706",
+          "Skill": "#0891b2",
+          "University": "#4f46e5",
+          "Topic": "#64748b",
+          "Admin": "#db2777"
         };
         return colors[label] || "#64748b";
       }
@@ -353,16 +258,13 @@
           const grid = document.getElementById("entityGrid");
           grid.innerHTML = "";
           data.nodes.forEach(item => {
-            const card = document.createElement("div");
-            card.className = "entity-box";
-            card.innerHTML = `
-              <div class="entity-name">${item.label}</div>
-              <div class="entity-count">${item.count}</div>
-            `;
-            grid.appendChild(card);
+            const chip = document.createElement("div");
+            chip.className = "dist-chip";
+            chip.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${getNodeColor(item.label)};"></span><span>${item.label}</span><strong>${item.count}</strong>`;
+            grid.appendChild(chip);
           });
         } catch (err) {
-          document.getElementById("entityGrid").innerHTML = `<p style="color: var(--text-muted);">${err.message}</p>`;
+          document.getElementById("entityGrid").innerHTML = `<span style="color: var(--text-muted); font-size:12px;">${err.message}</span>`;
         }
       }
 
@@ -373,27 +275,25 @@
           const displayName = node.display_name || node.name || node.businessId || "Unknown";
           const businessId = node.businessId || "N/A";
           const nodeType = node.nodeType || node.label || "Entity";
+          const bg = getNodeColor(nodeType);
 
           return {
             id: node.id,
             label: displayName,
-            title: `<b>${nodeType}</b><br><b>Name:</b> ${displayName}<br><b>ID:</b> ${businessId}`,
+            title: `${nodeType}: ${displayName} (${businessId})`,
             shape: "dot",
-            size: 22,
+            size: nodeType === "University" ? 24 : 16,
             color: {
-              background: getNodeColor(nodeType),
+              background: bg,
               border: "#ffffff",
-              highlight: {
-                background: "#ffffff",
-                border: "#000000"
-              }
+              highlight: { background: "#0f172a", border: bg }
             },
             font: {
-              color: "#ffffff",
-              size: 13,
-              face: "Inter, -apple-system, sans-serif",
-              strokeWidth: 2,
-              strokeColor: "#000000"
+              color: "#1e293b",
+              size: 12,
+              face: "Plus Jakarta Sans, sans-serif",
+              strokeWidth: 3,
+              strokeColor: "#ffffff"
             },
             nodeType: nodeType,
             displayName: displayName,
@@ -402,118 +302,77 @@
           };
         });
 
-        const edges = data.relationships.map(rel => {
-          return {
-            from: rel.source,
-            to: rel.target,
-            label: rel.type,
-            arrows: "to",
-            font: {
-              size: 10,
-              align: "middle",
-              color: "#94a3b8",
-              strokeWidth: 2,
-              strokeColor: "#050608"
-            },
-            color: {
-              color: "#334155",
-              highlight: "#ffffff"
-            },
-            smooth: { type: "dynamic" }
-          };
-        });
+        const edges = data.relationships.map(rel => ({
+          from: rel.source,
+          to: rel.target,
+          label: rel.type,
+          arrows: "to",
+          font: { size: 9, align: "middle", color: "#64748b", strokeWidth: 2, strokeColor: "#ffffff" },
+          color: { color: "#cbd5e1", highlight: "#4f46e5" },
+          smooth: { type: "dynamic" }
+        }));
 
         nodeData = new vis.DataSet(nodes);
         edgeData = new vis.DataSet(edges);
         const container = document.getElementById("graph-container");
 
-        if (network) {
-          network.destroy();
-          network = null;
-        }
+        if (network) { network.destroy(); network = null; }
 
         const options = {
           interaction: { hover: true, navigationButtons: true, keyboard: true, zoomView: true, dragView: true },
           physics: {
             enabled: true,
-            stabilization: { enabled: true, iterations: 200, updateInterval: 25 },
-            barnesHut: { gravitationalConstant: -3200, centralGravity: 0.22, springLength: 170, springConstant: 0.04, damping: 0.09 }
+            stabilization: { enabled: true, iterations: 180, updateInterval: 25 },
+            barnesHut: { gravitationalConstant: -3000, centralGravity: 0.25, springLength: 155, springConstant: 0.04, damping: 0.1 }
           },
-          nodes: { borderWidth: 1, shadow: { enabled: true, color: 'rgba(0,0,0,0.6)', size: 8 } },
+          nodes: { borderWidth: 2 },
           edges: { width: 1.2, selectionWidth: 2 }
         };
 
         network = new vis.Network(container, { nodes: nodeData, edges: edgeData }, options);
-
         network.on("click", function(params) {
           if (params.nodes.length === 0) return;
           showNodeDetails(params.nodes[0]);
         });
 
-        network.on("hoverNode", function() {
-          document.getElementById("graphStatus").innerText = "Click any node to inspect connected details.";
-        });
-
-        document.getElementById("graphStatus").innerText = `Interactive Knowledge Graph rendered: ${data.nodes.length} nodes and ${data.relationships.length} relationships.`;
+        document.getElementById("graphStatus").innerText = `Showing ${data.nodes.length} nodes and ${data.relationships.length} relationships. Click any node to inspect.`;
       }
 
       async function loadInteractiveGraph() {
         const status = document.getElementById("graphStatus");
-        status.innerText = "Loading graph data from Neo4j knowledge base...";
+        status.innerText = "Loading graph...";
         try {
           const res = await fetch("/graph-data");
           if (!res.ok) throw new Error("Unable to load graph data.");
           const data = await res.json();
           createNetwork(data);
           clearNodeDetails();
-          setTimeout(() => fitGraph(), 1000);
+          setTimeout(() => fitGraph(), 900);
         } catch (err) {
           status.innerText = "Error: " + err.message;
         }
       }
 
       async function searchNode() {
-        const input = document.getElementById("searchInput");
-        const searchText = input.value.trim();
+        const searchText = document.getElementById("searchInput").value.trim();
         const status = document.getElementById("graphStatus");
+        if (!searchText) { status.innerText = "Enter an entity ID or name to search."; return; }
 
-        if (!searchText) {
-          status.innerText = "Please enter an entity ID or name to search.";
-          return;
-        }
-
-        status.innerText = `Searching Neo4j for "${searchText}"...`;
+        status.innerText = `Searching "${searchText}"...`;
         try {
           const res = await fetch("/graph-data/entity/" + encodeURIComponent(searchText));
           if (!res.ok) {
-            let msg = `Entity "${searchText}" was not found.`;
-            try {
-              const errData = await res.json();
-              if (errData.detail) msg = errData.detail;
-            } catch (e) {}
-            throw new Error(msg);
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || `Entity "${searchText}" was not found.`);
           }
           const data = await res.json();
           if (!data.nodes || data.nodes.length === 0) throw new Error(`No connections found for "${searchText}".`);
-
           createNetwork(data);
-          status.innerText = `Extracted connected subgraph for "${searchText}". Stabilizing layout...`;
-
           if (network) {
-            network.setOptions({ physics: { enabled: true } });
-            network.stabilize(300);
-            setTimeout(() => {
-              network.fit({ animation: { duration: 700, easing: "easeInOutQuad" } });
-            }, 1200);
-
-            if (data.center) {
-              setTimeout(() => { showNodeDetails(data.center); }, 1300);
-            }
-
-            setTimeout(() => {
-              network.setOptions({ physics: { enabled: false } });
-              status.innerText = `Displaying ${data.nodes.length} interconnected entities for "${searchText}".`;
-            }, 1800);
+            network.stabilize(240);
+            setTimeout(() => network.fit({ animation: { duration: 600, easing: "easeInOutQuad" } }), 900);
+            if (data.center) setTimeout(() => showNodeDetails(data.center), 1000);
+            setTimeout(() => network.setOptions({ physics: { enabled: false } }), 1400);
           }
         } catch (err) {
           status.innerText = err.message;
@@ -534,80 +393,46 @@
         const list = document.getElementById("connectionList");
         list.innerHTML = "";
         const connections = [];
-
         if (graphData) {
           graphData.relationships.forEach(rel => {
             if (rel.source === nodeId) {
               const target = nodeData.get(rel.target);
-              if (target) connections.push(`→ [${rel.type}] → ${target.displayName}`);
+              if (target) connections.push(`→ ${rel.type} → ${target.displayName}`);
             }
             if (rel.target === nodeId) {
               const src = nodeData.get(rel.source);
-              if (src) connections.push(`← [${rel.type}] ← ${src.displayName}`);
+              if (src) connections.push(`← ${rel.type} ← ${src.displayName}`);
             }
           });
         }
-
-        if (connections.length === 0) {
-          list.innerHTML = `<div class="connection-item">No direct relationships found.</div>`;
-        } else {
-          connections.forEach(c => {
-            const item = document.createElement("div");
-            item.className = "connection-item";
-            item.innerText = c;
-            list.appendChild(item);
-          });
-        }
+        list.innerHTML = connections.length === 0
+          ? `<div class="connection-item">No direct relationships found.</div>`
+          : connections.map(c => `<div class="connection-item">${c}</div>`).join("");
 
         if (network) {
           network.selectNodes([nodeId]);
-          network.focus(nodeId, { scale: 1.4, animation: { duration: 600, easing: "easeInOutQuad" } });
+          network.focus(nodeId, { scale: 1.35, animation: { duration: 500, easing: "easeInOutQuad" } });
         }
       }
 
       function clearNodeDetails() {
         document.getElementById("nodeInfo").style.display = "none";
-        document.getElementById("nodeType").innerText = "-";
-        document.getElementById("nodeName").innerText = "-";
-        document.getElementById("nodeBusinessId").innerText = "-";
-        document.getElementById("nodeId").innerText = "-";
         document.getElementById("connectionList").innerHTML = "";
       }
 
-      function setSearchTerm(term) {
-        document.getElementById("searchInput").value = term;
-        searchNode();
-      }
-
-      function handleSearchKey(e) {
-        if (e.key === "Enter") searchNode();
-      }
-
-      function fitGraph() {
-        if (!network) return;
-        network.fit({ animation: { duration: 600, easing: "easeInOutQuad" } });
-      }
-
+      function setSearchTerm(term) { document.getElementById("searchInput").value = term; searchNode(); }
+      function handleSearchKey(e) { if (e.key === "Enter") searchNode(); }
+      function fitGraph() { if (network) network.fit({ animation: { duration: 500, easing: "easeInOutQuad" } }); }
       function stabilizeGraph() {
         if (!network) return;
-        const status = document.getElementById("graphStatus");
-        status.innerText = "Stabilizing layout physics...";
         network.setOptions({ physics: { enabled: true } });
-        network.stabilize(300);
-        setTimeout(() => {
-          network.fit({ animation: { duration: 600, easing: "easeInOutQuad" } });
-        }, 1000);
-        setTimeout(() => {
-          network.setOptions({ physics: { enabled: false } });
-          status.innerText = "Graph layout stabilized.";
-        }, 1600);
+        network.stabilize(240);
+        setTimeout(() => { network.fit({ animation: { duration: 500 } }); network.setOptions({ physics: { enabled: false } }); }, 1200);
       }
-
       function clearSelection() {
         if (network) network.unselectAll();
         clearNodeDetails();
         document.getElementById("searchInput").value = "";
-        document.getElementById("graphStatus").innerText = "Ready to search for an academic entity.";
       }
 
       loadGraphOverview();

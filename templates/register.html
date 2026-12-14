@@ -3,37 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Create Account | AcadGraph Enterprise</title>
+    <title>Create Account | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
     <style>
       body {
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding: 32px 20px;
+        background: radial-gradient(circle at 20% 20%, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
       }
       .register-container {
         width: 100%;
-        max-width: 480px;
+        max-width: 460px;
       }
       .register-card {
-        background: var(--bg-surface);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid var(--border-card);
-        border-radius: var(--radius-lg);
-        padding: 36px 32px;
-        box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        position: relative;
-        overflow: hidden;
-      }
-      .register-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 2px;
-        background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.5) 50%, transparent 100%);
+        background: #ffffff;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-xl);
+        padding: 36px;
+        box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.08);
       }
       .brand-header {
         text-align: center;
@@ -43,31 +31,29 @@
         width: 44px;
         height: 44px;
         border-radius: var(--radius-md);
-        background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
-        color: #000;
+        background: var(--accent-primary);
+        color: #ffffff;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         margin-bottom: 14px;
-        box-shadow: 0 0 24px rgba(255, 255, 255, 0.25);
       }
       .brand-title {
-        font-size: 24px;
+        font-size: 23px;
         font-weight: 800;
-        letter-spacing: -0.03em;
-        color: #ffffff;
-        margin-bottom: 6px;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+        margin-bottom: 4px;
       }
       .brand-subtitle {
         color: var(--text-secondary);
-        font-size: 13px;
+        font-size: 13.5px;
       }
       .error-box {
         display: none;
-        background: rgba(239, 68, 68, 0.1);
-        border: 1px solid rgba(239, 68, 68, 0.3);
-        border-left: 3px solid #ef4444;
-        color: #fca5a5;
+        background: var(--accent-rose-soft);
+        border: 1px solid #fecaca;
+        color: var(--accent-rose);
         padding: 10px 14px;
         border-radius: var(--radius-sm);
         font-size: 13px;
@@ -78,24 +64,6 @@
         grid-template-columns: 1fr 1fr;
         gap: 12px;
       }
-      .footer-links {
-        text-align: center;
-        margin-top: 24px;
-        padding-top: 18px;
-        border-top: 1px solid var(--border-subtle);
-        font-size: 13px;
-        color: var(--text-secondary);
-      }
-      .footer-links a {
-        color: #ffffff;
-        font-weight: 600;
-        text-decoration: underline;
-        text-underline-offset: 3px;
-        transition: var(--transition);
-      }
-      .footer-links a:hover {
-        color: var(--text-primary);
-      }
     </style>
   </head>
   <body>
@@ -103,14 +71,14 @@
       <div class="register-card">
         <div class="brand-header">
           <div class="logo-icon-large">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
               <polyline points="2 17 12 22 22 17"></polyline>
               <polyline points="2 12 12 17 22 12"></polyline>
             </svg>
           </div>
-          <h1 class="brand-title">Create Account</h1>
-          <p class="brand-subtitle">Join your university's knowledge network and graph intelligence</p>
+          <h1 class="brand-title">Create Academic Account</h1>
+          <p class="brand-subtitle">Join your university's knowledge graph workspace</p>
         </div>
 
         <div id="errorBox" class="error-box"></div>
@@ -151,14 +119,14 @@
             </div>
           </div>
 
-          <button type="submit" class="btn-primary" id="submitBtn" style="width: 100%; height: 44px; margin-top: 10px;">
+          <button type="submit" class="btn-primary" id="submitBtn" style="width: 100%; height: 42px; margin-top: 8px;">
             <span>Complete Registration</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </form>
 
-        <div class="footer-links">
-          Already registered? <a href="/login">Sign In to Workspace</a>
+        <div style="text-align: center; margin-top: 22px; font-size: 13px; color: var(--text-secondary);">
+          Already registered?
+          <a href="/login" style="color: var(--accent-primary); font-weight: 600; text-decoration: none; margin-left: 4px;">Sign in</a>
         </div>
       </div>
     </div>
@@ -197,7 +165,7 @@
           errBox.innerText = err.message;
           errBox.style.display = 'block';
         } finally {
-          btn.innerHTML = '<span>Complete Registration</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>';
+          btn.innerHTML = '<span>Complete Registration</span>';
           btn.disabled = false;
         }
       }

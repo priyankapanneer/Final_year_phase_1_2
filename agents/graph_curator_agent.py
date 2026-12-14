@@ -22,7 +22,7 @@ class GraphCuratorAgent:
     ALLOWED_RELATIONS = {
         "WORKS_ON", "TEACHES", "SUPERVISES", "REQUIRES_SKILL", 
         "HAS_SKILL", "ENROLLED_IN", "OFFERED_BY", "HOSTED_BY", 
-        "AFFILIATED_WITH", "RELATED_TO"
+        "AFFILIATED_WITH", "COVERS_SKILL", "RELATED_TO"
     }
 
     @classmethod
@@ -77,13 +77,13 @@ class GraphCuratorAgent:
 
                 if s_lbl == "Course":
                     cur.execute("""
-                        INSERT OR IGNORE INTO tenant_courses (university_id, course_id, name, department, credits)
-                        VALUES (?, ?, ?, 'Computer Science', 3)
+                        INSERT OR IGNORE INTO tenant_courses (university_id, course_id, name, department)
+                        VALUES (?, ?, ?, 'Computer Science')
                     """, (university_id, s_uid, s_name))
                 if t_lbl == "Course":
                     cur.execute("""
-                        INSERT OR IGNORE INTO tenant_courses (university_id, course_id, name, department, credits)
-                        VALUES (?, ?, ?, 'Computer Science', 3)
+                        INSERT OR IGNORE INTO tenant_courses (university_id, course_id, name, department)
+                        VALUES (?, ?, ?, 'Computer Science')
                     """, (university_id, t_uid, t_name))
             conn.commit()
             conn.close()

@@ -15,8 +15,8 @@ def run_query(query):
         return None
 
     try:
-        from core.neo4j_client import run_cypher_query
-        return run_cypher_query(query)
+        from core.neo4j_client import run_cypher
+        return run_cypher(query)
     except Exception as e:
         print(f"[GraphOverviewEngine Neo4j Notice]: {e}")
         return None

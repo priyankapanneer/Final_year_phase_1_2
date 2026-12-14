@@ -110,47 +110,56 @@ def init_db():
     VALUES (?, ?, ?, ?)
     """, default_unis)
 
-    # Ensure Every University Has Exactly 1 Designated University Admin + Real Faculty & Students
+    # Seed users only if not already present (avoids hashing 25 users on every startup & preserves password updates)
+    cursor.execute("SELECT username FROM users")
+    existing_usernames = {row["username"] for row in cursor.fetchall()}
+
     seed_users = [
         # Platform Super Admin
-        ("superadmin@acadgraph.io", "Global Platform Admin", hash_password("admin123"), "SUPER_ADMIN", "ALL", None),
+        ("superadmin@acadgraph.io", "Global Platform Admin", "admin123", "SUPER_ADMIN", "ALL", None),
 
         # 1. Anna University
-        ("admin@annauniv.edu", "Dr. J. Arumugam (Registrar & Admin)", hash_password("anna123"), "UNIVERSITY_ADMIN", "UNI_ANNA", None),
-        ("faculty.kumar@annauniv.edu", "Dr. K. Kumar (Professor, CSE & AI Lab)", hash_password("kumar123"), "FACULTY", "UNI_ANNA", None),
-        ("faculty.arul@annauniv.edu", "Dr. M. Arulselvan (Assoc. Prof, Data Science)", hash_password("arul123"), "FACULTY", "UNI_ANNA", None),
-        ("faculty.meena@annauniv.edu", "Dr. S. Meenakshi (Professor, IT Dept)", hash_password("meena123"), "FACULTY", "UNI_ANNA", None),
-        ("student.ravi@annauniv.edu", "Ravi S (AI Specialization)", hash_password("ravi123"), "STUDENT", "UNI_ANNA", "S0001"),
-        ("student.anitha@annauniv.edu", "Anitha M (Data Science)", hash_password("anitha123"), "STUDENT", "UNI_ANNA", "S0002"),
-        ("student.karthik@annauniv.edu", "Karthik V (Robotics & IoT)", hash_password("karthik123"), "STUDENT", "UNI_ANNA", "S0003"),
-        ("student.deepa@annauniv.edu", "Deepa R (Cloud Architecture)", hash_password("deepa123"), "STUDENT", "UNI_ANNA", "S0004"),
+        ("admin@annauniv.edu", "Dr. J. Arumugam (Registrar & Admin)", "anna123", "UNIVERSITY_ADMIN", "UNI_ANNA", None),
+        ("faculty.kumar@annauniv.edu", "Dr. K. Kumar (Professor, CSE & AI Lab)", "kumar123", "FACULTY", "UNI_ANNA", None),
+        ("faculty.arul@annauniv.edu", "Dr. M. Arulselvan (Assoc. Prof, Data Science)", "arul123", "FACULTY", "UNI_ANNA", None),
+        ("faculty.meena@annauniv.edu", "Dr. S. Meenakshi (Professor, IT Dept)", "meena123", "FACULTY", "UNI_ANNA", None),
+        ("student.ravi@annauniv.edu", "Ravi S (AI Specialization)", "ravi123", "STUDENT", "UNI_ANNA", "S0001"),
+        ("student.anitha@annauniv.edu", "Anitha M (Data Science)", "anitha123", "STUDENT", "UNI_ANNA", "S0002"),
+        ("student.karthik@annauniv.edu", "Karthik V (Robotics & IoT)", "karthik123", "STUDENT", "UNI_ANNA", "S0003"),
+        ("student.deepa@annauniv.edu", "Deepa R (Cloud Architecture)", "deepa123", "STUDENT", "UNI_ANNA", "S0004"),
 
         # 2. IIT Madras
-        ("admin@iitm.ac.in", "Prof. Bhaskar Ramamurthi (Dean & Admin)", hash_password("iitm123"), "UNIVERSITY_ADMIN", "UNI_IITM", None),
-        ("faculty.shanthi@iitm.ac.in", "Dr. V. Shanthi (Professor, Computer Science)", hash_password("shanthi123"), "FACULTY", "UNI_IITM", None),
-        ("faculty.narayan@iitm.ac.in", "Dr. S. Narayanan (Professor, Electrical Engg)", hash_password("narayan123"), "FACULTY", "UNI_IITM", None),
-        ("student.priya@iitm.ac.in", "Priya R (Quantum Computing)", hash_password("priya123"), "STUDENT", "UNI_IITM", "S1001"),
-        ("student.arun@iitm.ac.in", "Arun K (Autonomous Systems)", hash_password("arun123"), "STUDENT", "UNI_IITM", "S1002"),
-        ("student.sneha@iitm.ac.in", "Sneha M (Deep Learning)", hash_password("sneha123"), "STUDENT", "UNI_IITM", "S1003"),
+        ("admin@iitm.ac.in", "Prof. Bhaskar Ramamurthi (Dean & Admin)", "iitm123", "UNIVERSITY_ADMIN", "UNI_IITM", None),
+        ("faculty.shanthi@iitm.ac.in", "Dr. V. Shanthi (Professor, Computer Science)", "shanthi123", "FACULTY", "UNI_IITM", None),
+        ("faculty.narayan@iitm.ac.in", "Dr. S. Narayanan (Professor, Electrical Engg)", "narayan123", "FACULTY", "UNI_IITM", None),
+        ("student.priya@iitm.ac.in", "Priya R (Quantum Computing)", "priya123", "STUDENT", "UNI_IITM", "S1001"),
+        ("student.arun@iitm.ac.in", "Arun K (Autonomous Systems)", "arun123", "STUDENT", "UNI_IITM", "S1002"),
+        ("student.sneha@iitm.ac.in", "Sneha M (Deep Learning)", "sneha123", "STUDENT", "UNI_IITM", "S1003"),
 
         # 3. SRM Institute of Science & Technology
-        ("admin@srmist.edu.in", "Dr. C. Muthamizhchelvan (VC & Admin)", hash_password("srm123"), "UNIVERSITY_ADMIN", "UNI_SRM", None),
-        ("faculty.suresh@srmist.edu.in", "Dr. R. Suresh (Professor, Cloud Systems)", hash_password("suresh123"), "FACULTY", "UNI_SRM", None),
-        ("faculty.lavanya@srmist.edu.in", "Dr. P. Lavanya (Assoc. Prof, Cyber Security)", hash_password("lavanya123"), "FACULTY", "UNI_SRM", None),
-        ("student.vijay@srmist.edu.in", "Vijay Kumar (Full-Stack Dev)", hash_password("vijay123"), "STUDENT", "UNI_SRM", "S2001"),
-        ("student.pooja@srmist.edu.in", "Pooja S (Cyber Intelligence)", hash_password("pooja123"), "STUDENT", "UNI_SRM", "S2002"),
+        ("admin@srmist.edu.in", "Dr. C. Muthamizhchelvan (VC & Admin)", "srm123", "UNIVERSITY_ADMIN", "UNI_SRM", None),
+        ("faculty.suresh@srmist.edu.in", "Dr. R. Suresh (Professor, Cloud Systems)", "suresh123", "FACULTY", "UNI_SRM", None),
+        ("faculty.lavanya@srmist.edu.in", "Dr. P. Lavanya (Assoc. Prof, Cyber Security)", "lavanya123", "FACULTY", "UNI_SRM", None),
+        ("student.vijay@srmist.edu.in", "Vijay Kumar (Full-Stack Dev)", "vijay123", "STUDENT", "UNI_SRM", "S2001"),
+        ("student.pooja@srmist.edu.in", "Pooja S (Cyber Intelligence)", "pooja123", "STUDENT", "UNI_SRM", "S2002"),
 
         # 4. Madras Institute of Technology (MIT)
-        ("admin@mitindia.edu", "Dr. J. Prakash (Dean & Chief Admin)", hash_password("mit123"), "UNIVERSITY_ADMIN", "UNI_MIT", None),
-        ("faculty.kalai@mitindia.edu", "Dr. T. Kalaiselvan (Professor, Avionics)", hash_password("kalai123"), "FACULTY", "UNI_MIT", None),
-        ("faculty.dinesh@mitindia.edu", "Dr. G. Dinesh (Assoc. Prof, Embedded Systems)", hash_password("dinesh123"), "FACULTY", "UNI_MIT", None),
-        ("student.sanjay@mitindia.edu", "Sanjay M (Avionics & EV)", hash_password("sanjay123"), "STUDENT", "UNI_MIT", "S3001"),
-        ("student.nandhini@mitindia.edu", "Nandhini K (Embedded Telemetry)", hash_password("nandhini123"), "STUDENT", "UNI_MIT", "S3002")
+        ("admin@mitindia.edu", "Dr. J. Prakash (Dean & Chief Admin)", "mit123", "UNIVERSITY_ADMIN", "UNI_MIT", None),
+        ("faculty.kalai@mitindia.edu", "Dr. T. Kalaiselvan (Professor, Avionics)", "kalai123", "FACULTY", "UNI_MIT", None),
+        ("faculty.dinesh@mitindia.edu", "Dr. G. Dinesh (Assoc. Prof, Embedded Systems)", "dinesh123", "FACULTY", "UNI_MIT", None),
+        ("student.sanjay@mitindia.edu", "Sanjay M (Avionics & EV)", "sanjay123", "STUDENT", "UNI_MIT", "S3001"),
+        ("student.nandhini@mitindia.edu", "Nandhini K (Embedded Telemetry)", "nandhini123", "STUDENT", "UNI_MIT", "S3002")
     ]
-    cursor.executemany("""
-    INSERT OR REPLACE INTO users (username, name, hashed_password, role, university_id, student_id)
-    VALUES (?, ?, ?, ?, ?, ?)
-    """, seed_users)
+    missing_users = [
+        (uname, name, hash_password(pw), role, uid, sid)
+        for uname, name, pw, role, uid, sid in seed_users
+        if uname not in existing_usernames
+    ]
+    if missing_users:
+        cursor.executemany("""
+        INSERT OR IGNORE INTO users (username, name, hashed_password, role, university_id, student_id)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """, missing_users)
 
     # Seed Real Projects per University
     seed_projects = [

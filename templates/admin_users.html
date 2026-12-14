@@ -3,167 +3,61 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>User Access & RBAC | AcadGraph Enterprise</title>
+    <title>User Access | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
     <style>
-      .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 16px;
-        margin-bottom: 24px;
-      }
       .filter-bar {
         display: flex;
         gap: 12px;
         align-items: center;
-        margin-bottom: 20px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-card);
-        padding: 12px 18px;
-        border-radius: var(--radius-md);
-      }
-      .filter-label {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--text-muted);
-      }
-      .table-card {
-        background: var(--bg-surface);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid var(--border-card);
-        border-radius: var(--radius-lg);
-        padding: 8px;
-        overflow-x: auto;
-        box-shadow: var(--card-shadow);
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
-      th {
-        text-align: left;
-        color: var(--text-muted);
-        font-size: 11px;
-        padding: 14px 16px;
-        border-bottom: 1px solid var(--border-subtle);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        font-weight: 700;
-      }
-      td {
-        padding: 14px 16px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-        font-size: 13px;
-        color: var(--text-primary);
-        vertical-align: middle;
-      }
-      tr:last-child td {
-        border-bottom: none;
-      }
-      tr:hover td {
-        background: rgba(255, 255, 255, 0.02);
+        margin-bottom: 18px;
+        flex-wrap: wrap;
       }
       .role-pill {
         font-family: var(--font-mono);
         font-size: 11px;
         font-weight: 700;
-        padding: 3px 8px;
-        border-radius: var(--radius-sm);
-        display: inline-block;
-        letter-spacing: 0.04em;
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid var(--border-subtle);
-        color: #ffffff;
-      }
-      .role-super {
-        background: #ffffff;
-        color: #000000;
-        border-color: #ffffff;
-      }
-      .role-admin {
-        background: #18181b;
-        color: #ffffff;
-        border-color: rgba(255, 255, 255, 0.5);
-      }
-      .tenant-badge {
-        font-family: var(--font-mono);
-        font-size: 11px;
+        padding: 3px 9px;
+        border-radius: var(--radius-full);
+        background: var(--bg-subtle);
         color: var(--text-secondary);
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid var(--border-subtle);
-        padding: 3px 8px;
-        border-radius: var(--radius-sm);
       }
+      .role-super { background: var(--accent-primary); color: #ffffff; }
+      .role-admin { background: var(--accent-soft); color: var(--accent-primary); }
       .btn-del {
         background: transparent;
         border: 1px solid var(--border-subtle);
-        color: var(--text-muted);
-        padding: 5px 12px;
+        color: var(--text-secondary);
+        padding: 5px 11px;
         border-radius: var(--radius-sm);
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
-        transition: var(--transition);
       }
-      .btn-del:hover {
-        border-color: #ef4444;
-        color: #f87171;
-        background: rgba(239, 68, 68, 0.08);
-      }
-      /* Modal */
+      .btn-del:hover { border-color: #fecaca; color: var(--accent-rose); background: var(--accent-rose-soft); }
       .modal-bg {
         display: none;
         position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0, 0, 0, 0.82);
-        backdrop-filter: blur(12px);
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(4px);
         align-items: center;
         justify-content: center;
         z-index: 1000;
         padding: 20px;
       }
       .modal-card {
-        background: #0d0e12;
-        border: 1px solid var(--border-hover);
+        background: #ffffff;
+        border: 1px solid var(--border-subtle);
         border-radius: var(--radius-lg);
         width: 100%;
-        max-width: 500px;
-        padding: 32px;
-        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        position: relative;
-      }
-      .modal-title {
-        font-size: 20px;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        color: #ffffff;
-        margin-bottom: 6px;
-      }
-      .modal-sub {
-        color: var(--text-secondary);
-        font-size: 13px;
-        margin-bottom: 20px;
-      }
-      .modal-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-top: 24px;
-        padding-top: 18px;
-        border-top: 1px solid var(--border-subtle);
-      }
-      .grid-2 {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
+        max-width: 480px;
+        padding: 28px;
+        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.2);
       }
     </style>
   </head>
   <body>
-    <!-- Left Sidebar -->
     <aside class="sidebar">
       <div class="brand">
         <a href="/" class="brand-wrapper">
@@ -174,115 +68,50 @@
               <polyline points="2 12 12 17 22 12"></polyline>
             </svg>
           </div>
-          <div>
-            <div class="brand-text">AcadGraph</div>
-            <div style="font-size: 10px; color: var(--text-muted); font-weight: 600;">ENTERPRISE</div>
-          </div>
+          <span class="brand-text">AcadGraph</span>
         </a>
         <span class="badge-tenant">RBAC</span>
       </div>
 
       <div class="nav-sections">
-        <div class="nav-group-title">Analytics & Discovery</div>
-        <a href="/" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-          <span>Dashboard</span>
-        </a>
-        <a href="/graph" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="m5 16 5.5-8"/><path d="m18.5 16-5.5-8"/></svg>
-          <span>Knowledge Graph</span>
-        </a>
-        <a href="/recommendation" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-          <span>Recommendations</span>
-        </a>
-        <a href="/knowledge-gap" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-          <span>Gap Analysis</span>
-        </a>
-        <a href="/temporal" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-          <span>Temporal Trends</span>
-        </a>
+        <div class="nav-group-title">Workspace</div>
+        <a href="/" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Overview</span></a>
+        <a href="/graph" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.5 7 6.5 16"/><path d="M13.5 7 17.5 16"/><path d="M7.5 18h9"/></svg><span>Knowledge Graph</span></a>
+        <a href="/recommendation" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Recommendations</span></a>
+        <a href="/knowledge-gap" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Skill Gaps</span></a>
+        <a href="/temporal" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>Temporal Trends</span></a>
 
-        <div class="nav-group-title">Agentic AI Studio</div>
-        <a href="/chat" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>AI Copilot</span>
-        </a>
-        <a href="/upload" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-          <span>Ingestion Studio</span>
-        </a>
+        <div class="nav-group-title">AI Agents</div>
+        <a href="/chat" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>AI Copilot</span></a>
+        <a href="/upload" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>Document Studio</span></a>
 
         <div class="nav-group-title">Administration</div>
-        <a href="/admin/users" class="nav-link active">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>User Access</span>
-        </a>
-        <a href="/admin/universities" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 21h18"/><path d="M5 21V7l8-4 8 4v14"/><path d="M9 10a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v11H9Z"/></svg>
-          <span>Universities</span>
-        </a>
+        <a href="/admin/users" class="nav-link active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>User Access</span></a>
+        <a href="/admin/universities" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y2="12"/><line x1="10" x2="10" y2="12"/><line x1="14" x2="14" y2="12"/><line x1="18" x2="18" y2="12"/><polygon points="12 2 20 7 4 7"/></svg><span>Universities</span></a>
       </div>
 
-      <div style="padding-top: 16px; border-top: 1px solid var(--border-subtle);">
-        <a href="/login" class="nav-link" style="color: var(--text-muted);" onclick="localStorage.clear()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-          <span>Sign Out</span>
-        </a>
+      <div class="user-footer">
+        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
       </div>
     </aside>
 
-    <!-- Main Content Area -->
     <main class="main-wrapper">
-      <!-- Top Command Bar -->
-      <div class="top-command-bar">
-        <div class="breadcrumb-trail">
-          <span>Enterprise Admin</span>
-          <span>/</span>
-          <span class="active">User Access & Role Management</span>
-        </div>
-        <div class="engine-pulse">
-          <span class="pulse-beacon"></span>
-          <span>Zero-Trust RBAC Active</span>
-        </div>
-      </div>
-
-      <div class="page-header-row">
+      <div class="page-header-bar">
         <div>
-          <h1 class="page-title">User Access & Role Management</h1>
-          <p class="page-subtitle">Every university maintains designated University Admins, faculty, and students with strict RBAC boundaries.</p>
+          <h1 class="page-title">User Access Control</h1>
+          <p class="page-desc">Manage university administrators, faculty mentors, and students under strict tenant isolation.</p>
         </div>
-        <button class="btn-primary" onclick="openModal()">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span>Add New User</span>
-        </button>
+        <button class="btn-primary" onclick="openModal()">+ Add User</button>
       </div>
 
-      <!-- Stats Grid -->
       <div class="stats-grid">
-        <div class="metric-card">
-          <div class="metric-val" id="statTotalUsers">0</div>
-          <div class="metric-lbl">Total Registered Users</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-val" id="statTotalAdmins">0</div>
-          <div class="metric-lbl">University Admins (100% 1-to-1)</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-val" id="statTotalFaculty">0</div>
-          <div class="metric-lbl">Faculty Members</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-val" id="statTotalStudents">0</div>
-          <div class="metric-lbl">Enrolled Students</div>
-        </div>
+        <div class="stat-card"><div class="stat-val" id="statTotalUsers">0</div><div class="stat-lbl">Total Users</div></div>
+        <div class="stat-card"><div class="stat-val" id="statTotalAdmins">0</div><div class="stat-lbl">University Admins</div></div>
+        <div class="stat-card"><div class="stat-val" id="statTotalFaculty">0</div><div class="stat-lbl">Faculty</div></div>
+        <div class="stat-card"><div class="stat-val" id="statTotalStudents">0</div><div class="stat-lbl">Students</div></div>
       </div>
 
-      <!-- Filters -->
       <div class="filter-bar">
-        <span class="filter-label">Filter By:</span>
         <select id="filterUni" onchange="renderFilteredUsers()" style="max-width: 220px;">
           <option value="ALL">All Universities</option>
           <option value="UNI_ANNA">Anna University</option>
@@ -299,45 +128,25 @@
         </select>
       </div>
 
-      <!-- Users Table Card -->
-      <div class="table-card">
-        <table id="usersTable">
+      <div class="table-wrap">
+        <table class="clean-table" id="usersTable">
           <thead>
-            <tr>
-              <th>Full Name</th>
-              <th>Academic Email / Username</th>
-              <th>Assigned Role</th>
-              <th>University Tenant</th>
-              <th>Actions</th>
-            </tr>
+            <tr><th>Full Name</th><th>Email</th><th>Role</th><th>University</th><th>Actions</th></tr>
           </thead>
-          <tbody id="usersTbody">
-            <!-- Dynamic rows -->
-          </tbody>
+          <tbody id="usersTbody"></tbody>
         </table>
       </div>
     </main>
 
-    <!-- Add User Modal -->
     <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
       <div class="modal-card">
-        <div class="modal-title">Add Academic User</div>
-        <div class="modal-sub">Create user account with explicit multi-tenant tenancy assignment.</div>
-
+        <h2 style="font-size: 19px; font-weight: 800; margin-bottom: 6px;">Add Academic User</h2>
+        <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px;">Assign role and university tenant scope.</p>
         <form id="addUserForm" onsubmit="handleCreateUser(event)">
-          <div class="form-group">
-            <label for="uName">Full Name</label>
-            <input type="text" id="uName" placeholder="e.g. Dr. Ramesh Babu" required />
-          </div>
-          <div class="form-group">
-            <label for="uEmail">Email / Academic ID</label>
-            <input type="email" id="uEmail" placeholder="e.g. ramesh@annauniv.edu" required />
-          </div>
-          <div class="form-group">
-            <label for="uPass">Temporary Password</label>
-            <input type="password" id="uPass" placeholder="••••••••" required />
-          </div>
-          <div class="grid-2">
+          <div class="form-group"><label for="uName">Full Name</label><input type="text" id="uName" placeholder="Dr. Ramesh Babu" required /></div>
+          <div class="form-group"><label for="uEmail">Academic Email</label><input type="email" id="uEmail" placeholder="ramesh@annauniv.edu" required /></div>
+          <div class="form-group"><label for="uPass">Temporary Password</label><input type="password" id="uPass" placeholder="••••••••" required /></div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group">
               <label for="uRole">Role</label>
               <select id="uRole">
@@ -356,11 +165,9 @@
               </select>
             </div>
           </div>
-          <div class="modal-actions">
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px;">
             <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
-            <button type="submit" class="btn-primary">
-              <span>Save User</span>
-            </button>
+            <button type="submit" class="btn-primary">Save User</button>
           </div>
         </form>
       </div>
@@ -368,124 +175,82 @@
 
     <script>
       let allUsersCache = [];
-
       function getAuthHeaders() {
         const headers = { 'Content-Type': 'application/json' };
         const token = localStorage.getItem('acadgraph_token');
         if (token) headers['Authorization'] = 'Bearer ' + token;
         return headers;
       }
-
-      function openModal() {
-        document.getElementById('modalBg').style.display = 'flex';
-      }
-      function closeModal() {
-        document.getElementById('modalBg').style.display = 'none';
-      }
+      function openModal() { document.getElementById('modalBg').style.display = 'flex'; }
+      function closeModal() { document.getElementById('modalBg').style.display = 'none'; }
 
       async function fetchUsers() {
         try {
           const res = await fetch('/api/admin/users', { headers: getAuthHeaders() });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || 'Failed to fetch users');
-          }
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Sign in required to view user directory');
           allUsersCache = await res.json();
-
-          const totalUsers = allUsersCache.length;
-          const adminsCount = allUsersCache.filter(u => u.role === 'UNIVERSITY_ADMIN').length;
-          const facultyCount = allUsersCache.filter(u => u.role === 'FACULTY').length;
-          const studentsCount = allUsersCache.filter(u => u.role === 'STUDENT').length;
-
-          document.getElementById('statTotalUsers').innerText = totalUsers;
-          document.getElementById('statTotalAdmins').innerText = adminsCount;
-          document.getElementById('statTotalFaculty').innerText = facultyCount;
-          document.getElementById('statTotalStudents').innerText = studentsCount;
-
+          document.getElementById('statTotalUsers').innerText = allUsersCache.length;
+          document.getElementById('statTotalAdmins').innerText = allUsersCache.filter(u => u.role === 'UNIVERSITY_ADMIN').length;
+          document.getElementById('statTotalFaculty').innerText = allUsersCache.filter(u => u.role === 'FACULTY').length;
+          document.getElementById('statTotalStudents').innerText = allUsersCache.filter(u => u.role === 'STUDENT').length;
           renderFilteredUsers();
         } catch (err) {
-          console.error(err);
+          document.getElementById('usersTbody').innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--accent-rose);padding:24px;">${err.message}</td></tr>`;
         }
       }
 
       function renderFilteredUsers() {
         const uniFilter = document.getElementById('filterUni').value;
         const roleFilter = document.getElementById('filterRole').value;
-
-        const filtered = allUsersCache.filter(u => {
-          const matchUni = (uniFilter === 'ALL' || u.university_id === uniFilter);
-          const matchRole = (roleFilter === 'ALL' || u.role === roleFilter);
-          return matchUni && matchRole;
-        });
-
+        const filtered = allUsersCache.filter(u => (uniFilter === 'ALL' || u.university_id === uniFilter) && (roleFilter === 'ALL' || u.role === roleFilter));
         const tbody = document.getElementById('usersTbody');
-        tbody.innerHTML = '';
-
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 32px;">No users match the selected filters.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:28px;">No matching users.</td></tr>';
           return;
         }
-
-        filtered.forEach(u => {
-          const tr = document.createElement('tr');
+        tbody.innerHTML = filtered.map(u => {
           const isSuper = u.role === 'SUPER_ADMIN';
-          const isUniAdmin = u.role === 'UNIVERSITY_ADMIN';
-
-          let badgeClass = 'role-pill';
-          if (isSuper) badgeClass += ' role-super';
-          else if (isUniAdmin) badgeClass += ' role-admin';
-
-          tr.innerHTML = `
-            <td><strong style="color: #ffffff;">${u.name}</strong></td>
-            <td style="color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px;">${u.username}</td>
-            <td><span class="${badgeClass}">${u.role}</span></td>
-            <td><span class="tenant-badge">${u.university_id}</span></td>
-            <td>
-              ${!isSuper ? `<button class="btn-del" onclick="deleteUser('${u.username}')">Remove</button>` : '<span style="color: var(--text-muted); font-size: 11px; font-weight: 600;">System Protected</span>'}
-            </td>
+          const badgeClass = isSuper ? 'role-pill role-super' : (u.role === 'UNIVERSITY_ADMIN' ? 'role-pill role-admin' : 'role-pill');
+          return `
+            <tr>
+              <td><strong>${u.name}</strong></td>
+              <td style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary);">${u.username}</td>
+              <td><span class="${badgeClass}">${u.role}</span></td>
+              <td><span class="badge-tenant">${u.university_id}</span></td>
+              <td>${!isSuper ? `<button class="btn-del" onclick="deleteUser('${u.username}')">Remove</button>` : '<span style="color:var(--text-muted);font-size:11px;">Protected</span>'}</td>
+            </tr>
           `;
-          tbody.appendChild(tr);
-        });
+        }).join('');
       }
 
       async function handleCreateUser(e) {
         e.preventDefault();
-        const name = document.getElementById('uName').value.trim();
-        const username = document.getElementById('uEmail').value.trim();
-        const password = document.getElementById('uPass').value.trim();
-        const role = document.getElementById('uRole').value;
-        const university_id = document.getElementById('uTenant').value;
-
         try {
           const res = await fetch('/api/admin/users', {
             method: 'POST',
             headers: getAuthHeaders(),
-            body: JSON.stringify({ name, username, password, role, university_id })
+            body: JSON.stringify({
+              name: document.getElementById('uName').value.trim(),
+              username: document.getElementById('uEmail').value.trim(),
+              password: document.getElementById('uPass').value.trim(),
+              role: document.getElementById('uRole').value,
+              university_id: document.getElementById('uTenant').value
+            })
           });
-          if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.detail || 'Failed to add user');
-          }
+          if (!res.ok) throw new Error((await res.json()).detail || 'Failed to add user');
           closeModal();
           document.getElementById('addUserForm').reset();
           fetchUsers();
-        } catch (err) {
-          alert('Error: ' + err.message);
-        }
+        } catch (err) { alert(err.message); }
       }
 
       async function deleteUser(username) {
-        if (!confirm(`Are you sure you want to remove user '${username}'?`)) return;
+        if (!confirm(`Remove '${username}'?`)) return;
         try {
-          const res = await fetch(`/api/admin/users/${encodeURIComponent(username)}`, {
-            method: 'DELETE',
-            headers: getAuthHeaders()
-          });
+          const res = await fetch(`/api/admin/users/${encodeURIComponent(username)}`, { method: 'DELETE', headers: getAuthHeaders() });
           if (!res.ok) throw new Error('Failed to delete user');
           fetchUsers();
-        } catch (err) {
-          alert(err.message);
-        }
+        } catch (err) { alert(err.message); }
       }
 
       fetchUsers();

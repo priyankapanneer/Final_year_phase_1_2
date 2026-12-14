@@ -7,9 +7,11 @@ from pydantic import BaseModel
 from typing import Optional, List
 from core.database import get_connection, hash_password
 
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "acadgraph_super_secret_jwt_key_2026")
+SECRET_KEY = os.getenv("JWT_SECRET_KEY") or os.getenv("SECRET_KEY") or "acadgraph_super_secret_jwt_key_2026"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 # 24 hours
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24)))
+
+ALLOWED_SELF_REGISTER_ROLES = {"STUDENT", "FACULTY"}
 
 security = HTTPBearer(auto_error=False)
 
@@ -92,32 +94,46 @@ def get_user_from_db(username: str) -> Optional[dict]:
     conn.close()
     return dict(row) if row else None
 
-# Backward compatibility demo users mapping
+# Backward compatibility demo users mapping (aligned with seeded SQLite accounts)
 DEMO_USERS_DB = {
     "superadmin@acadgraph.io": {
-        "name": "Super System Admin", "username": "superadmin@acadgraph.io",
+        "name": "Global Platform Admin", "username": "superadmin@acadgraph.io",
+        "hashed_password": hash_password("admin123"),
         "role": "SUPER_ADMIN", "university_id": "ALL"
+    },
+    "admin@annauniv.edu": {
+        "name": "Dr. J. Arumugam (Registrar & Admin)", "username": "admin@annauniv.edu",
+        "hashed_password": hash_password("anna123"),
+        "role": "UNIVERSITY_ADMIN", "university_id": "UNI_ANNA"
     },
     "admin.anna@annauniv.edu": {
         "name": "Anna Univ Administrator", "username": "admin.anna@annauniv.edu",
+        "hashed_password": hash_password("admin123"),
         "role": "UNIVERSITY_ADMIN", "university_id": "UNI_ANNA"
     },
     "faculty.kumar@annauniv.edu": {
-        "name": "Dr. K. Kumar (Professor, AI Lab)", "username": "faculty.kumar@annauniv.edu",
+        "name": "Dr. K. Kumar (Professor, CSE & AI Lab)", "username": "faculty.kumar@annauniv.edu",
+        "hashed_password": hash_password("kumar123"),
         "role": "FACULTY", "university_id": "UNI_ANNA"
+    },
+    "student.ravi@annauniv.edu": {
+        "name": "Ravi S (AI Specialization)", "username": "student.ravi@annauniv.edu",
+        "hashed_password": hash_password("ravi123"),
+        "role": "STUDENT", "university_id": "UNI_ANNA", "student_id": "S0001"
     },
     "student.riya@annauniv.edu": {
         "name": "Riya Sharma (B.Tech CS)", "username": "student.riya@annauniv.edu",
+        "hashed_password": hash_password("student123"),
         "role": "STUDENT", "university_id": "UNI_ANNA", "student_id": "S0001"
     }
 }
 
 def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Security(security)) -> UserResponse:
     if not credentials or not credentials.credentials:
-        allow_guest = os.getenv("ALLOW_DEV_GUEST", "true").lower() == "true"
+        allow_guest = os.getenv("ALLOW_DEV_GUEST", "false").lower() == "true"
         if allow_guest:
             return UserResponse(
-                username="admin.anna@annauniv.edu",
+                username="admin@annauniv.edu",
                 name="Dr. J. Arumugam (University Admin)",
                 role="UNIVERSITY_ADMIN",
                 university_id="UNI_ANNA"

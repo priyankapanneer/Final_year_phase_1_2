@@ -3,77 +3,56 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Recommendations | AcadGraph Enterprise</title>
+    <title>Recommendations | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
     <style>
+      .rec-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+      }
       .card-rec {
         background: var(--bg-surface);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
         border: 1px solid var(--border-card);
-        border-radius: var(--radius-md);
-        padding: 24px;
-        margin-bottom: 16px;
-        transition: var(--transition);
-        position: relative;
-        overflow: hidden;
+        border-radius: var(--radius-lg);
+        padding: 22px;
+        box-shadow: var(--card-shadow);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
       }
-      .card-rec:hover {
-        border-color: var(--border-hover);
-        transform: translateY(-2px);
-        box-shadow: var(--card-shadow-hover);
+      .rank-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
       }
       .rank-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
         font-family: var(--font-mono);
         font-size: 11px;
         font-weight: 700;
-        color: #000000;
-        background: #ffffff;
-        padding: 3px 8px;
-        border-radius: var(--radius-sm);
-        margin-bottom: 12px;
-        letter-spacing: 0.04em;
+        color: var(--accent-primary);
+        background: var(--accent-soft);
+        padding: 3px 9px;
+        border-radius: var(--radius-full);
       }
       .p-title {
-        font-size: 19px;
+        font-size: 17px;
         font-weight: 700;
-        letter-spacing: -0.015em;
-        margin-bottom: 12px;
-        color: #ffffff;
-      }
-      .p-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 14px;
-      }
-      .tag-item {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-secondary);
-        font-size: 12px;
-        font-weight: 500;
-        padding: 4px 10px;
-        border-radius: var(--radius-sm);
-      }
-      .score-box {
-        font-size: 13px;
-        color: #ffffff;
-        font-weight: 600;
-        margin-bottom: 6px;
+        color: var(--text-primary);
+        margin-top: 8px;
       }
       .reason-box {
         font-size: 13px;
         color: var(--text-secondary);
-        line-height: 1.6;
+        line-height: 1.55;
+      }
+      @media (max-width: 960px) {
+        .rec-grid { grid-template-columns: 1fr; }
       }
     </style>
   </head>
   <body>
-    <!-- Left Sidebar -->
     <aside class="sidebar">
       <div class="brand">
         <a href="/" class="brand-wrapper">
@@ -84,129 +63,63 @@
               <polyline points="2 12 12 17 22 12"></polyline>
             </svg>
           </div>
-          <div>
-            <div class="brand-text">AcadGraph</div>
-            <div style="font-size: 10px; color: var(--text-muted); font-weight: 600;">RECS v2.1</div>
-          </div>
+          <span class="brand-text">AcadGraph</span>
         </a>
         <span class="badge-tenant" id="tenantPill">RECS</span>
       </div>
 
       <div class="nav-sections">
-        <div class="nav-group-title">Analytics & Discovery</div>
-        <a href="/" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-          <span>Dashboard</span>
-        </a>
-        <a href="/graph" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="m5 16 5.5-8"/><path d="m18.5 16-5.5-8"/></svg>
-          <span>Knowledge Graph</span>
-        </a>
-        <a href="/recommendation" class="nav-link active">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-          <span>Recommendations</span>
-        </a>
-        <a href="/knowledge-gap" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-          <span>Gap Analysis</span>
-        </a>
-        <a href="/temporal" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-          <span>Temporal Trends</span>
-        </a>
+        <div class="nav-group-title">Workspace</div>
+        <a href="/" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Overview</span></a>
+        <a href="/graph" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.5 7 6.5 16"/><path d="M13.5 7 17.5 16"/><path d="M7.5 18h9"/></svg><span>Knowledge Graph</span></a>
+        <a href="/recommendation" class="nav-link active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Recommendations</span></a>
+        <a href="/knowledge-gap" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span>Skill Gaps</span></a>
+        <a href="/temporal" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><span>Temporal Trends</span></a>
 
-        <div class="nav-group-title">Agentic AI Studio</div>
-        <a href="/chat" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>AI Copilot (GraphRAG)</span>
-        </a>
-        <a href="/upload" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
-          <span>Document Ingestion</span>
-        </a>
+        <div class="nav-group-title">AI Agents</div>
+        <a href="/chat" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>AI Copilot</span></a>
+        <a href="/upload" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>Document Studio</span></a>
 
-        <div class="nav-group-title">Governance & Administration</div>
-        <a href="/admin/users" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>User Access Control</span>
-        </a>
-        <a href="/admin/universities" class="nav-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y2="12"/><line x1="10" x2="10" y2="12"/><line x1="14" x2="14" y2="12"/><line x1="18" x2="18" y2="12"/><polygon points="12 2 20 7 4 7"/></svg>
-          <span>University Tenants</span>
-        </a>
+        <div class="nav-group-title">Administration</div>
+        <a href="/admin/users" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>User Access</span></a>
+        <a href="/admin/universities" class="nav-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y2="12"/><line x1="10" x2="10" y2="12"/><line x1="14" x2="14" y2="12"/><line x1="18" x2="18" y2="12"/><polygon points="12 2 20 7 4 7"/></svg><span>Universities</span></a>
       </div>
 
-      <div class="user-footer" id="userFooter">
+      <div class="user-footer">
         <div class="user-card">
           <div class="user-avatar" id="userAvatar">KK</div>
           <div class="user-info">
             <div class="user-name" id="userName">Dr. K. Kumar</div>
-            <div class="user-role" id="userRole">Faculty • AI Lab</div>
+            <div class="user-role" id="userRole">Faculty • UNI_ANNA</div>
           </div>
         </div>
-        <a href="/login" class="btn-logout" onclick="localStorage.clear()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-          <span>Sign Out</span>
-        </a>
+        <a href="/login" class="btn-logout" onclick="localStorage.clear()">Sign Out</a>
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <main class="main-wrapper">
-      <!-- Top Command Bar -->
-      <div class="top-nav-bar">
-        <div class="breadcrumb-trail">
-          <span>AcadGraph</span>
-          <span>/</span>
-          <span>Analytics</span>
-          <span>/</span>
-          <span class="crumb-active">Project Recommendations</span>
+      <div class="page-header-bar">
+        <div>
+          <h1 class="page-title">Project Recommendations</h1>
+          <p class="page-desc">Personalized project matches ranked by student skill overlap and academic domain alignment.</p>
         </div>
+      </div>
 
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div class="top-status-pill">
-            <div class="pulse-dot"></div>
-            <span>Jaccard Graph Similarity Engine</span>
+      <div class="card" style="padding: 18px 22px;">
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <input type="text" id="studentInput" placeholder="Student ID (e.g. S0001)" value="S0001" style="max-width: 280px;" />
+          <button class="btn-primary" onclick="fetchRecs()">Find Matches</button>
+          <div style="margin-left: auto;">
+            <span class="badge-sample" onclick="setStudent('S0001')">S0001</span>
+            <span class="badge-sample" onclick="setStudent('S0002')">S0002</span>
+            <span class="badge-sample" onclick="setStudent('S0010')">S0010</span>
+            <span class="badge-sample" onclick="setStudent('S0025')">S0025</span>
           </div>
-          <div class="badge-tenant">Rank Weighted</div>
         </div>
       </div>
 
-      <!-- Page Header -->
-      <div class="page-header">
-        <h1 class="page-title">Student Project Recommendation Engine</h1>
-        <p class="page-desc">
-          Multi-dimensional matching of academic research projects based on student skill overlap, 
-          course enrollment prerequisites, faculty mentorship, and skill rarity in Neo4j.
-        </p>
-      </div>
-
-      <div class="card">
-        <label for="studentInput" style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; display: block;">
-          Enter Student Identification Code:
-        </label>
-        <div style="display: flex; gap: 12px;">
-          <input type="text" id="studentInput" placeholder="e.g. S0001, S0002, S1001" value="S0001" style="height: 44px;" />
-          <button class="btn-primary" onclick="fetchRecs()" style="height: 44px; white-space: nowrap;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <span>Find Recommendations</span>
-          </button>
-        </div>
-        <div style="margin-top: 14px;">
-          <span style="font-size: 12px; color: var(--text-muted); margin-right: 6px;">Test Candidate Profiles:</span>
-          <span class="badge-sample" onclick="setStudent('S0001')">S0001 (Riya • Anna Univ)</span>
-          <span class="badge-sample" onclick="setStudent('S0002')">S0002 (Kavitha • Anna Univ)</span>
-          <span class="badge-sample" onclick="setStudent('S1001')">S1001 (Deepak • IIT Madras)</span>
-          <span class="badge-sample" onclick="setStudent('S2001')">S2001 (Karthik • SRM IST)</span>
-        </div>
-      </div>
-
-      <div id="loading" style="display: none; color: var(--text-secondary); margin-bottom: 20px; font-size: 13px; align-items: center; gap: 8px;">
-        <div class="pulse-dot"></div>
-        <span>Executing multi-tenant graph recommendation traversal...</span>
-      </div>
-
-      <div id="resultsArea"></div>
+      <div id="loading" style="display: none; color: var(--text-secondary); margin-bottom: 16px; font-size: 13px;">Calculating project skill overlaps...</div>
+      <div id="resultsArea" class="rec-grid"></div>
     </main>
 
     <script>
@@ -217,28 +130,22 @@
           document.getElementById('tenantPill').innerText = u.university_id || 'RECS';
           document.getElementById('userName').innerText = u.name || 'Academic User';
           document.getElementById('userRole').innerText = (u.role || 'Faculty') + ' • ' + (u.university_id || 'Tenant');
-          
-          const initials = (u.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-          document.getElementById('userAvatar').innerText = initials;
+          document.getElementById('userAvatar').innerText = (u.name || 'AU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
         } catch (e) {}
       }
 
-      function setStudent(id) {
-        document.getElementById('studentInput').value = id;
-        fetchRecs();
-      }
+      function setStudent(id) { document.getElementById('studentInput').value = id; fetchRecs(); }
 
       async function fetchRecs() {
         const id = document.getElementById('studentInput').value.trim();
         if (!id) return;
-
         const load = document.getElementById('loading');
         const area = document.getElementById('resultsArea');
-        load.style.display = 'inline-flex';
+        load.style.display = 'block';
         area.innerHTML = '';
 
         try {
-          const res = await fetch(`/recommendations/${id}`);
+          const res = await fetch(`/recommendations/${encodeURIComponent(id)}`);
           const data = await res.json();
           const recs = data.recommendations || [];
 
@@ -248,23 +155,28 @@
           }
 
           recs.forEach((p, idx) => {
+            const pct = p.match_score ? Math.round(p.match_score * 100) : (p.skill_match_score || 85);
             const div = document.createElement('div');
             div.className = 'card-rec';
             div.innerHTML = `
-              <div class="rank-pill">MATCH RANK #${idx + 1}</div>
-              <div class="p-title">${p.project_name || p.project_id || 'Academic Research Project'}</div>
-              <div class="p-tags">
-                <span class="tag-item">Project ID: ${p.project_id || p.project || 'P001'}</span>
-                <span class="tag-item" style="color: #ffffff; font-weight: 600;">Match Score: ${(p.match_score ? (p.match_score * 100).toFixed(0) : (p.skill_match_score || 88))}%</span>
-                ${p.course_evidence_score ? `<span class="tag-item">Course Evidence: ${p.course_evidence_score}</span>` : ''}
+              <div>
+                <div class="rank-row">
+                  <span class="rank-pill">Rank #${idx + 1} • ${p.project_id || 'P001'}</span>
+                  <strong style="font-size: 14px; color: var(--accent-primary);">${pct}% Match</strong>
+                </div>
+                <div class="p-title">${p.project_name || p.project_id || 'Research Project'}</div>
               </div>
-              <div class="score-box">Confidence Score: ${p.match_score || p.recommendation_score || 0.92}</div>
-              <div class="reason-box">${p.recommendation_reason || p.reason || 'Recommended based on high student skill overlap and faculty research affinity in Knowledge Graph.'}</div>
+              <div>
+                <div class="progress-track" style="margin-bottom: 12px;">
+                  <div class="progress-fill" style="width: ${pct}%;"></div>
+                </div>
+                <div class="reason-box">${p.recommendation_reason || p.reason || 'High skill overlap identified.'}</div>
+              </div>
             `;
             area.appendChild(div);
           });
         } catch (err) {
-          area.innerHTML = `<div class="card" style="color: #fca5a5;">Failed to fetch recommendations: ${err.message}</div>`;
+          area.innerHTML = `<div class="card" style="color: var(--accent-rose);">Failed to fetch recommendations: ${err.message}</div>`;
         } finally {
           load.style.display = 'none';
         }

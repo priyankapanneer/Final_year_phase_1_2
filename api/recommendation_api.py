@@ -15,8 +15,9 @@ from api.auth import (
     LoginRequest, TokenResponse, UserResponse, CreateUserRequest, RegisterRequest,
     create_access_token, decode_access_token, verify_password, get_current_user,
     require_roles, DEMO_USERS_DB, add_user_record, list_all_users, delete_user_record,
-    get_user_from_db
+    get_user_from_db, ALLOWED_SELF_REGISTER_ROLES
 )
+from core.database import get_connection
 from api.tenancy import (
     UniversityModel, get_all_universities,
     register_university, get_university_stats, get_university_details
@@ -101,6 +102,7 @@ def graph_page():
         raise HTTPException(status_code=500, detail="Knowledge graph page not found.")
 
 @app.get("/recommendation", response_class=HTMLResponse)
+@app.get("/recommendations", response_class=HTMLResponse)
 def recommendation_page():
     try:
         with open("templates/recommendation.html", "r", encoding="utf-8") as file:
@@ -170,11 +172,18 @@ def login(request: LoginRequest):
 
 @app.post("/api/auth/register", response_model=TokenResponse)
 def register(request: RegisterRequest):
+    requested_role = (request.role or "STUDENT").strip().upper()
+    if requested_role not in ALLOWED_SELF_REGISTER_ROLES:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Self-registration is restricted to {sorted(ALLOWED_SELF_REGISTER_ROLES)}. Administrative roles require Super Admin provisioning."
+        )
+
     created_user = add_user_record(CreateUserRequest(
         name=request.name,
         username=request.username,
         password=request.password,
-        role=request.role,
+        role=requested_role,
         university_id=request.university_id,
         student_id=request.student_id
     ))
@@ -294,10 +303,12 @@ def resolve_uploader_user(
             pass
 
     # 2. Check Dev Guest Fallback
-    allow_guest = os.getenv("ALLOW_DEV_GUEST", "true").lower() == "true"
+    allow_guest = os.getenv("ALLOW_DEV_GUEST", "false").lower() == "true"
     if not user_record:
         if allow_guest and requested_username:
-            user_record = get_user_from_db(requested_username) or DEMO_USERS_DB.get(requested_username)
+            candidate = get_user_from_db(requested_username) or DEMO_USERS_DB.get(requested_username)
+            if candidate and candidate.get("role") != "SUPER_ADMIN":
+                user_record = candidate
         elif not allow_guest:
             raise HTTPException(
                 status_code=401,
@@ -310,8 +321,8 @@ def resolve_uploader_user(
             default_faculty = {
                 "UNI_ANNA": "faculty.kumar@annauniv.edu",
                 "UNI_IITM": "admin@iitm.ac.in",
-                "UNI_SRM": "admin.anna@annauniv.edu",
-                "UNI_MIT": "admin.anna@annauniv.edu"
+                "UNI_SRM": "admin@srmist.edu.in",
+                "UNI_MIT": "admin@mitindia.edu"
             }
             def_user = default_faculty.get(target_university_id, "faculty.kumar@annauniv.edu")
             user_record = get_user_from_db(def_user) or DEMO_USERS_DB.get(def_user)
@@ -360,6 +371,17 @@ def upload_document(req: DocumentUploadRequest, authorization: Optional[str] = H
             status_code=result.get("status_code", 400),
             detail=result.get("error", "Document processing failed")
         )
+
+    try:
+        conn = get_connection()
+        conn.execute(
+            "INSERT INTO ingestion_logs (university_id, username, document_snippet, entities_count, triplets_count) VALUES (?, ?, ?, ?, ?)",
+            (target_uni, user.username, req.text[:160], result["extraction_stats"]["entities_count"], result["extraction_stats"]["triplets_count"])
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
 
     return result
 
@@ -443,10 +465,12 @@ def chat_copilot(req: ChatMessageRequest, authorization: Optional[str] = Header(
             pass
 
     # 2. Check Dev Guest Fallback
-    allow_guest = os.getenv("ALLOW_DEV_GUEST", "true").lower() == "true"
+    allow_guest = os.getenv("ALLOW_DEV_GUEST", "false").lower() == "true"
     if not user_record:
         if allow_guest and req.username:
-            user_record = get_user_from_db(req.username) or DEMO_USERS_DB.get(req.username)
+            candidate = get_user_from_db(req.username) or DEMO_USERS_DB.get(req.username)
+            if candidate and candidate.get("role") != "SUPER_ADMIN":
+                user_record = candidate
         elif not allow_guest:
             raise HTTPException(
                 status_code=401,
@@ -559,14 +583,14 @@ def graph_overview():
 @app.get("/graph-data")
 def graph_data():
     try:
-        data = get_graph_data(100)
+        data = get_graph_data(300)
         if data and data.get("nodes"):
             return data
     except Exception as e:
         print(f"[Graph Data Fetch Error]: {e}")
     
     # Resilient fallback graph
-    return get_graph_data(100)
+    return get_graph_data(300)
 
 @app.get("/graph-data/entity/{entity_id}")
 def entity_graph_data(entity_id: str):

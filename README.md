@@ -148,7 +148,7 @@ NEO4J_DATABASE=neo4j
 
 # Security & RBAC Configuration
 ALLOW_DEV_GUEST=true
-SECRET_KEY=acadgraph_enterprise_super_secret_jwt_key_2026
+JWT_SECRET_KEY=acadgraph_enterprise_super_secret_jwt_key_2026
 ```
 
 ### 4. Run Verification Suite

@@ -14,24 +14,11 @@ NEO4J_DATABASE = os.getenv("NEO4J_DATABASE", "neo4j")
 def run_query(query: str, parameters: dict = None) -> dict:
     if not NEO4J_URI or not NEO4J_USERNAME or not NEO4J_PASSWORD:
         return None
-
     try:
-        url = (
-            f"{NEO4J_URI.replace('neo4j+s://', 'https://').replace('neo4j://', 'https://')}"
-            f"/db/{NEO4J_DATABASE}/query/v2"
-        )
-        response = requests.post(
-            url,
-            auth=(NEO4J_USERNAME, NEO4J_PASSWORD),
-            headers={"Content-Type": "application/json"},
-            json={
-                "statement": query,
-                "parameters": parameters or {}
-            },
-            timeout=15
-        )
-        if response.status_code in [200, 201, 202]:
-            return response.json()
+        from core.neo4j_client import run_cypher
+        res = run_cypher(query, parameters or {})
+        if res and not res.get("fallback") and "error" not in res:
+            return res
     except Exception as e:
         print(f"[TemporalEngine Neo4j Notice]: {e}")
     return None

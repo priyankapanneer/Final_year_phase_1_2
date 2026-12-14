@@ -106,7 +106,8 @@ class GraphRAGAgent:
             "tenant_id": uid
         }
 
-        # 1. Fetch from SQLite
+        # 1. Fetch from SQLite (respecting tenant scope unless comparative query)
+        is_comparative = any(w in (query_text or "").lower() for w in ["compare", "vs", "versus", "difference between", "all universities"])
         try:
             from core.database import get_connection
             conn = get_connection()
@@ -115,14 +116,24 @@ class GraphRAGAgent:
             cursor.execute("SELECT university_id, name, location FROM universities")
             context["universities"] = [dict(r) for r in cursor.fetchall()]
 
-            cursor.execute("SELECT university_id, course_id, name, department FROM tenant_courses")
-            context["courses"] = [dict(r) for r in cursor.fetchall()]
+            if is_comparative or uid == "ALL":
+                cursor.execute("SELECT university_id, course_id, name, department FROM tenant_courses")
+                context["courses"] = [dict(r) for r in cursor.fetchall()]
 
-            cursor.execute("SELECT university_id, project_id, title, domain_area FROM tenant_projects")
-            context["projects"] = [dict(r) for r in cursor.fetchall()]
+                cursor.execute("SELECT university_id, project_id, title, domain_area FROM tenant_projects")
+                context["projects"] = [dict(r) for r in cursor.fetchall()]
 
-            cursor.execute("SELECT university_id, name, username FROM users WHERE role = 'FACULTY'")
-            context["faculty"] = [dict(r) for r in cursor.fetchall()]
+                cursor.execute("SELECT university_id, name, username FROM users WHERE role = 'FACULTY'")
+                context["faculty"] = [dict(r) for r in cursor.fetchall()]
+            else:
+                cursor.execute("SELECT university_id, course_id, name, department FROM tenant_courses WHERE university_id = ?", (uid,))
+                context["courses"] = [dict(r) for r in cursor.fetchall()]
+
+                cursor.execute("SELECT university_id, project_id, title, domain_area FROM tenant_projects WHERE university_id = ?", (uid,))
+                context["projects"] = [dict(r) for r in cursor.fetchall()]
+
+                cursor.execute("SELECT university_id, name, username FROM users WHERE role = 'FACULTY' AND university_id = ?", (uid,))
+                context["faculty"] = [dict(r) for r in cursor.fetchall()]
 
             conn.close()
         except Exception:
