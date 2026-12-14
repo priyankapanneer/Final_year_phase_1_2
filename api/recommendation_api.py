@@ -180,6 +180,13 @@ def register(request: RegisterRequest):
             detail=f"Self-registration is restricted to {sorted(ALLOWED_SELF_REGISTER_ROLES)}. Administrative roles require Super Admin provisioning."
         )
 
+    valid_uni_ids = {u["university_id"] for u in get_all_universities()}
+    if request.university_id not in valid_uni_ids:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid university_id '{request.university_id}'. Must be one of {sorted(valid_uni_ids)}."
+        )
+
     created_user = add_user_record(CreateUserRequest(
         name=request.name,
         username=request.username,
@@ -225,12 +232,19 @@ def create_new_user(
     req: CreateUserRequest,
     current_user: UserResponse = Depends(require_roles(["SUPER_ADMIN", "UNIVERSITY_ADMIN"]))
 ):
-    # Prevent cross-tenant user creation by university admins
-    if current_user.role != "SUPER_ADMIN" and req.university_id != current_user.university_id:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Cross-tenant violation: Cannot create user in '{req.university_id}'. You belong to '{current_user.university_id}'."
-        )
+    allowed_roles = {"STUDENT", "FACULTY", "UNIVERSITY_ADMIN", "SUPER_ADMIN"}
+    req_role = req.role.strip().upper()
+    if req_role not in allowed_roles:
+        raise HTTPException(status_code=400, detail=f"Invalid role '{req.role}'. Allowed: {sorted(allowed_roles)}")
+    if current_user.role != "SUPER_ADMIN":
+        if req_role == "SUPER_ADMIN":
+            raise HTTPException(status_code=403, detail="Only SUPER_ADMIN can provision SUPER_ADMIN accounts.")
+        if req.university_id != current_user.university_id:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Cross-tenant violation: Cannot create user in '{req.university_id}'. You belong to '{current_user.university_id}'."
+            )
+    req.role = req_role
     return add_user_record(req)
 
 @app.delete("/api/admin/users/{username}")
@@ -238,9 +252,13 @@ def delete_user(
     username: str,
     current_user: UserResponse = Depends(require_roles(["SUPER_ADMIN", "UNIVERSITY_ADMIN"]))
 ):
+    if username == current_user.username:
+        raise HTTPException(status_code=400, detail="Cannot delete your own active account.")
     target_user = get_user_from_db(username)
-    if target_user and current_user.role != "SUPER_ADMIN":
-        if target_user.get("university_id") != current_user.university_id:
+    if target_user:
+        if target_user.get("role") == "SUPER_ADMIN":
+            raise HTTPException(status_code=403, detail="System-protected SUPER_ADMIN accounts cannot be deleted.")
+        if current_user.role != "SUPER_ADMIN" and target_user.get("university_id") != current_user.university_id:
             raise HTTPException(
                 status_code=403,
                 detail=f"Cross-tenant violation: Cannot delete user from tenant '{target_user.get('university_id')}'."
@@ -486,13 +504,13 @@ async def upload_file_and_ingest(
     Direct multi-format binary file ingestion:
     Extracts text from PDF/Word/Text and immediately runs the end-to-end extraction agent.
     """
+    user = resolve_uploader_user(username, university_id, authorization)
+
     try:
         content_bytes = await file.read()
         extracted_text, metadata = parse_document_file(file.filename, content_bytes)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"File parsing failed: {str(e)}")
-
-    user = resolve_uploader_user(username, university_id, authorization)
 
     result = AgentOrchestrator.process_uploaded_document(
         text=extracted_text,
@@ -505,6 +523,17 @@ async def upload_file_and_ingest(
             status_code=result.get("status_code", 400),
             detail=result.get("error", "Document processing failed")
         )
+
+    try:
+        conn = get_connection()
+        conn.execute(
+            "INSERT INTO ingestion_logs (university_id, username, document_snippet, entities_count, triplets_count) VALUES (?, ?, ?, ?, ?)",
+            (university_id, user.username, extracted_text[:160], result["extraction_stats"]["entities_count"], result["extraction_stats"]["triplets_count"])
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
 
     result["filename"] = file.filename
     result["file_metadata"] = metadata
