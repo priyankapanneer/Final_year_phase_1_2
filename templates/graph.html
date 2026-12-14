@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Knowledge Graph | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <script>if (!localStorage.getItem('acadgraph_token')) window.location.replace('/login');</script>
     <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
     <style>
       .graph-split {
@@ -232,9 +233,14 @@
         return colors[label] || "#64748b";
       }
 
+      function authHeaders() {
+        return { 'Authorization': 'Bearer ' + localStorage.getItem('acadgraph_token') };
+      }
+
       async function loadGraphOverview() {
         try {
-          const res = await fetch("/graph-overview");
+          const res = await fetch("/graph-overview", { headers: authHeaders() });
+          if (res.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
           if (!res.ok) throw new Error("Unable to load graph overview.");
           const data = await res.json();
           document.getElementById("totalNodes").innerText = data.total_nodes;
@@ -291,7 +297,9 @@
       async function loadInteractiveGraph() {
         document.getElementById("graphStatus").innerText = "Loading graph...";
         try {
-          const data = await (await fetch("/graph-data")).json();
+          const res = await fetch("/graph-data", { headers: authHeaders() });
+          if (res.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
+          const data = await res.json();
           createNetwork(data);
           clearNodeDetails();
           setTimeout(() => fitGraph(), 900);
@@ -304,7 +312,8 @@
         if (!searchText) { status.innerText = "Enter an entity ID or name."; return; }
         status.innerText = `Searching "${searchText}"...`;
         try {
-          const res = await fetch("/graph-data/entity/" + encodeURIComponent(searchText));
+          const res = await fetch("/graph-data/entity/" + encodeURIComponent(searchText), { headers: authHeaders() });
+          if (res.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
           if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `Not found.`);
           const data = await res.json();
           createNetwork(data);

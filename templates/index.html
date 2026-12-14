@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AcadGraph | Academic Knowledge Graph Platform</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <script>if (!localStorage.getItem('acadgraph_token')) window.location.replace('/login');</script>
     <style>
       .insight-grid {
         display: grid;
@@ -287,12 +288,14 @@
       }
 
       async function loadLiveMetrics() {
+        const hdrs = { 'Authorization': 'Bearer ' + localStorage.getItem('acadgraph_token') };
         try {
           const [dRes, gRes, tRes] = await Promise.all([
-            fetch('/api/dashboard-stats'),
-            fetch('/knowledge-gaps'),
-            fetch('/temporal-insights')
+            fetch('/api/dashboard-stats', { headers: hdrs }),
+            fetch('/knowledge-gaps', { headers: hdrs }),
+            fetch('/temporal-insights', { headers: hdrs })
           ]);
+          if (dRes.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
           if (dRes.ok) {
             const d = await dRes.json();
             document.getElementById('kpiNodes').innerText = d.total_nodes ?? '--';

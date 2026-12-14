@@ -265,7 +265,10 @@ def onboard_university(
     return register_university(uni)
 
 @app.get("/api/universities/{university_id}/stats")
-def university_stats(university_id: str):
+def university_stats(
+    university_id: str,
+    current_user: UserResponse = Depends(get_current_user)
+):
     return get_university_stats(university_id)
 
 @app.get("/api/universities/{university_id}/details")
@@ -282,7 +285,7 @@ def university_details(
     return details
 
 @app.get("/api/students")
-def list_sample_students():
+def list_sample_students(current_user: UserResponse = Depends(get_current_user)):
     """Returns dynamic student list from dataset/students.csv and SQLite users."""
     students = []
     seen = set()
@@ -311,7 +314,7 @@ def list_sample_students():
     return students[:16]
 
 @app.get("/api/dashboard-stats")
-def dashboard_stats():
+def dashboard_stats(current_user: UserResponse = Depends(get_current_user)):
     """Returns live aggregated metrics for the main overview dashboard."""
     ov = get_graph_overview() or []
     rels = get_relationship_count() or 0
@@ -321,8 +324,12 @@ def dashboard_stats():
     users_cnt = 0
     try:
         conn = get_connection()
-        ingested_cnt = conn.execute("SELECT COUNT(*) FROM ingestion_logs").fetchone()[0]
-        users_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        if current_user.role == "SUPER_ADMIN" or current_user.university_id == "ALL":
+            ingested_cnt = conn.execute("SELECT COUNT(*) FROM ingestion_logs").fetchone()[0]
+            users_cnt = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        else:
+            ingested_cnt = conn.execute("SELECT COUNT(*) FROM ingestion_logs WHERE university_id = ?", (current_user.university_id,)).fetchone()[0]
+            users_cnt = conn.execute("SELECT COUNT(*) FROM users WHERE university_id = ?", (current_user.university_id,)).fetchone()[0]
         conn.close()
     except Exception:
         pass
@@ -331,7 +338,8 @@ def dashboard_stats():
         "total_relationships": rels,
         "universities_count": len(unis),
         "users_count": users_cnt,
-        "ingestion_logs_count": ingested_cnt
+        "ingestion_logs_count": ingested_cnt,
+        "tenant_scope": current_user.university_id
     }
 
 
@@ -564,7 +572,7 @@ def chat_copilot(req: ChatMessageRequest, authorization: Optional[str] = Header(
 # ============================================================
 
 @app.get("/recommendations/{student_id}")
-def get_recommendations(student_id: str):
+def get_recommendations(student_id: str, current_user: UserResponse = Depends(get_current_user)):
     try:
         result = recommend_projects(student_id, 5)
         if isinstance(result, dict) and "recommendations" in result:
@@ -581,7 +589,7 @@ def get_recommendations(student_id: str):
         }
 
 @app.get("/knowledge-gaps")
-def get_knowledge_gaps():
+def get_knowledge_gaps(current_user: UserResponse = Depends(get_current_user)):
     try:
         gaps = detect_knowledge_gaps(10)
         return {"total_gaps": len(gaps), "knowledge_gaps": gaps}
@@ -597,7 +605,7 @@ def get_knowledge_gaps():
         }
 
 @app.get("/temporal-insights")
-def get_temporal_insights():
+def get_temporal_insights(current_user: UserResponse = Depends(get_current_user)):
     try:
         enrollment_trends = get_enrollment_trends()
         publication_trends = get_publication_trends()
@@ -612,7 +620,7 @@ def get_temporal_insights():
         }
 
 @app.get("/graph-overview")
-def graph_overview():
+def graph_overview(current_user: UserResponse = Depends(get_current_user)):
     try:
         nodes = get_graph_overview()
         relationships = get_relationship_count()
@@ -644,7 +652,7 @@ def graph_overview():
         }
 
 @app.get("/graph-data")
-def graph_data():
+def graph_data(current_user: UserResponse = Depends(get_current_user)):
     try:
         data = get_graph_data(300)
         if data and data.get("nodes"):
@@ -656,7 +664,7 @@ def graph_data():
     return get_graph_data(300)
 
 @app.get("/graph-data/entity/{entity_id}")
-def entity_graph_data(entity_id: str):
+def entity_graph_data(entity_id: str, current_user: UserResponse = Depends(get_current_user)):
     try:
         data = get_entity_graph(entity_id, 100)
         if not data.get("nodes") or len(data.get("nodes")) == 0:

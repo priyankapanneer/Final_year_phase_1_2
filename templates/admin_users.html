@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>User Access | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <script>if (!localStorage.getItem('acadgraph_token')) window.location.replace('/login');</script>
     <style>
       .filter-bar { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
       .role-pill { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--radius-full); background: var(--bg-subtle); color: var(--text-secondary); }

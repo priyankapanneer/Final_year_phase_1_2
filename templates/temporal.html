@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Temporal Trends | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <script>if (!localStorage.getItem('acadgraph_token')) window.location.replace('/login');</script>
     <style>
       .trend-grid {
         display: grid;
@@ -121,7 +122,8 @@
         const peak = document.getElementById('peakHighlight');
 
         try {
-          const res = await fetch('/temporal-insights');
+          const res = await fetch('/temporal-insights', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('acadgraph_token') } });
+          if (res.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
           const data = await res.json();
 
           const enrollments = data.enrollment_trends || [];

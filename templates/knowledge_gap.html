@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Skill Gap Analysis | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <script>if (!localStorage.getItem('acadgraph_token')) window.location.replace('/login');</script>
     <style>
       .status-pill {
         font-size: 11px;
@@ -108,7 +109,8 @@
       async function loadKnowledgeGaps() {
         const tbody = document.getElementById('gapsContainer');
         try {
-          const res = await fetch('/knowledge-gaps');
+          const res = await fetch('/knowledge-gaps', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('acadgraph_token') } });
+          if (res.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
           const data = await res.json();
           document.getElementById('totalGaps').innerText = data.total_gaps || 0;
 

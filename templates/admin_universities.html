@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Universities | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <script>if (!localStorage.getItem('acadgraph_token')) window.location.replace('/login');</script>
     <style>
       .overview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px; }
       .uni-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
@@ -227,7 +228,8 @@
           for (const u of unis) {
             let stats = { Admin: 1, Faculty: 0, Student: 0, Project: 0 };
             try {
-              const sRes = await fetch(`/api/universities/${u.university_id}/stats`);
+              const sRes = await fetch(`/api/universities/${u.university_id}/stats`, { headers: getAuthHeaders() });
+              if (sRes.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
               if (sRes.ok) stats = await sRes.json();
             } catch (e) {}
             totalAdmins += (stats.Admin || 0);

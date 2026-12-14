@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Recommendations | AcadGraph</title>
     <link rel="stylesheet" href="/static/css/premium.css" />
+    <script>if (!localStorage.getItem('acadgraph_token')) window.location.replace('/login');</script>
     <style>
       .rec-grid {
         display: grid;
@@ -123,9 +124,14 @@
 
       function setStudent(id) { document.getElementById('studentInput').value = id; fetchRecs(); }
 
+      function authHeaders() {
+        return { 'Authorization': 'Bearer ' + localStorage.getItem('acadgraph_token') };
+      }
+
       async function loadStudents() {
         try {
-          const res = await fetch('/api/students');
+          const res = await fetch('/api/students', { headers: authHeaders() });
+          if (res.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
           if (!res.ok) return;
           const students = await res.json();
           document.getElementById('studentChips').innerHTML = students.slice(0, 8).map(s =>
@@ -143,7 +149,8 @@
         area.innerHTML = '';
 
         try {
-          const res = await fetch(`/recommendations/${encodeURIComponent(id)}`);
+          const res = await fetch(`/recommendations/${encodeURIComponent(id)}`, { headers: authHeaders() });
+          if (res.status === 401) { localStorage.clear(); window.location.replace('/login'); return; }
           const data = await res.json();
           document.getElementById('engineMode').innerText = data.mode || 'Dynamic Engine';
 
